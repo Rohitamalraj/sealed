@@ -45,7 +45,32 @@ export function upstashKv({ url, token }, { fetcher = fetch } = {}) {
   };
 }
 
-export const createKv = (env = process.env) => { const c = kvConfig(env); return c ? upstashKv(c) : memoryKv(); };
+/**
+ * Namespaces every key, so two deployments can share one Redis without seeing each other's
+ * data. Needed because a Solana deployment and an earlier one may be the same free Redis.
+ * Every method takes the key first and nothing here scans keys, so a prefix is enough.
+ */
+export function prefixedKv(kv, prefix) {
+  if (!prefix) return kv;
+  const p = (k) => `${prefix}${k}`;
+  return {
+    kind: `${kv.kind}+prefix`,
+    prefix,
+    get: (k) => kv.get(p(k)),
+    set: (k, v, ttl) => kv.set(p(k), v, ttl),
+    del: (k) => kv.del(p(k)),
+    take: (k) => kv.take(p(k)),
+    incr: (k, ttl) => kv.incr(p(k), ttl),
+    rpush: (k, v) => kv.rpush(p(k), v),
+    lrange: (k) => kv.lrange(p(k)),
+    lset: (k, i, v) => kv.lset(p(k), i, v),
+  };
+}
+
+export const createKv = (env = process.env) => {
+  const c = kvConfig(env);
+  return prefixedKv(c ? upstashKv(c) : memoryKv(), env.KV_PREFIX || '');
+};
 
 /** Fixed-window rate limit shared across instances. */
 export async function limited(kv, key, max, windowMs) {

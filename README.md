@@ -12,7 +12,7 @@ Built for the **Best App Overall on Solana** track.
 
 | | |
 |---|---|
-| **Live demo** | `LIVE_DEMO_URL` (Solana devnet) |
+| **Live demo** | **<https://sealed-solana.vercel.app>** (Solana devnet) |
 | **Demo video (under 3 minutes)** | `DEMO_VIDEO_URL` |
 | **Program ID (devnet)** | `GiERaEA1caXKPVfqJAh8XEHd4zQE12UhDvqiZfSQiwoZ` · [explorer](https://explorer.solana.com/address/GiERaEA1caXKPVfqJAh8XEHd4zQE12UhDvqiZfSQiwoZ?cluster=devnet) |
 | **Config account (PDA)** | `CnjTgnEhg1fPStdeBTthQrr1jXwsyGr12AcD4eq32QAZ` |
@@ -167,7 +167,27 @@ npm start                     # http://localhost:8787
 
 Open it, choose **Lock a file**, and lock any small file with **One person** and **On a date and time** two minutes ahead. The summary links to the `CreateSeal` transaction on the Solana explorer. Open the receiver link early and press **Open**: the program answers `early` and the attempt appears on the seal account.
 
-To deploy your own copy to Vercel, connect Vercel Blob and Upstash Redis, then set the same variables as in `.env`.
+### 4. Deploy it (optional)
+
+The live demo runs on Vercel. A serverless host has no durable disk, so the app keeps ciphertext in Vercel Blob and records in Upstash Redis, and refuses to lock anything until both are connected (`storageReady` in `/api/config`).
+
+```bash
+vercel link
+vercel blob create-store <name> --access public --yes   # sets BLOB_READ_WRITE_TOKEN
+vercel integration add upstash/upstash-kv               # sets KV_REST_API_URL and KV_REST_API_TOKEN
+# then the variables from .env, as Production environment variables:
+#   SOLANA_CLUSTER SOLANA_RPC_URLS SEAL_PROGRAM_ID SEAL_OPS_SECRET_KEY SEAL_ESCROW_SECRET
+#   SEAL_HOLDER_FUNDING_SOL FREE_DAILY_LOCKS FREE_MAX_FILE_MB FREE_MAX_PEOPLE
+#   SEAL_CREATE_PER_HOUR TRUST_PROXY=1 PUBLIC_ORIGIN=https://<your-app>.vercel.app
+vercel deploy --prod
+```
+
+Two notes if you host it yourself:
+
+- **`KV_PREFIX`** namespaces every Redis key, so several deployments can share one Redis without seeing each other's seals. The live demo uses `sol:`.
+- **`uuid` is pinned** by an `overrides` entry in `package.json`. Vercel bundles the function as CommonJS, and `@solana/web3.js` reaches `rpc-websockets`, whose CommonJS build `require()`s an ESM-only `uuid@14` and crashes the function on every request. `uuid@9` ships both module formats.
+
+`npm run test:prod` runs the whole lock, early-refusal and open journey against the hosted site.
 
 ## Tests
 
@@ -178,6 +198,7 @@ To deploy your own copy to Vercel, connect Vercel Blob and Upstash Redis, then s
 | Live devnet | `npm run test:chain` | 16 checks against the deployed program, each with an explorer link |
 | Chain-only pages | `npm run test:chain-ui` | Proves the explorer and the verifier answer from Solana: the tests fail if either page calls the Sealed API |
 | Live browser flow | `npm run test:e2e` | The whole journey in a real browser, including proof that the server cannot rebuild a split key |
+| Hosted site | `npm run test:prod` | The same journey against the deployed Vercel app, proving Blob and Redis storage work and every explorer link names the cluster |
 
 ## Security and limits
 

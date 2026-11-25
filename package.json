@@ -22,10 +22,11 @@
     "solana:operator": "node scripts/solana-setup.js operator",
     "solana:init": "node --env-file-if-exists=.env scripts/solana-setup.js init",
     "solana:price": "node --env-file-if-exists=.env scripts/solana-setup.js price",
-    "test:chain-ui": "node scripts/browser-tests.js --config playwright.chain.config.js"
+    "test:chain-ui": "node scripts/browser-tests.js --config playwright.chain.config.js",
+    "test:prod": "node scripts/browser-tests.js --config playwright.prod.config.js"
   },
   "engines": {
-    "node": ">=22"
+    "node": "22.x"
   },
   "dependencies": {
     "@noble/hashes": "1.8.0",
@@ -44,6 +45,9 @@
   "overrides": {
     "nanoid": "5.1.16",
     "decode-uri-component": "0.5.1",
-    "zod": "4.6.6"
+    "zod": "4.6.6",
+    "rpc-websockets": {
+      "uuid": "^9.0.1"
+    }
   }
 }

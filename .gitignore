@@ -22,3 +22,5 @@ Recording *.mp4
 # Solana
 .keys/
 program/target/
+
+.env*

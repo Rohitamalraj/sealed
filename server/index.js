@@ -27,7 +27,7 @@ const MAX_JSON = 64 * 1024;
 const chain = createSealChain(sealChainConfig());
 const kv = createKv();
 // Vercel: ciphertext in Blob, records in Redis. Locally: disk (and memory for rate limits).
-const CLOUD = Boolean(process.env.BLOB_READ_WRITE_TOKEN) && kv.kind === 'upstash';
+const CLOUD = Boolean(process.env.BLOB_READ_WRITE_TOKEN) && kv.kind.startsWith('upstash'); // 'upstash' or 'upstash+prefix'
 if (ON_VERCEL && !CLOUD) console.error('On Vercel, connect Blob and Upstash Redis storage; sealing is disabled until then.');
 const store = CLOUD ? openCloudStore(kv) : openSealStore(dataDir);
 const alerts = createAlerts({ store, chain, kv, geo: createGeo(), notify: createNotifier(), awaitBackground: ON_VERCEL });
