@@ -2,7 +2,7 @@
 // Scene states are CSS (data-scene on the root); the pen, writing and Solana blocks are driven here.
 const SCENES = [
   { key: 'write', ms: 6500, title: 'Write it', text: 'Someone writes the paper, or picks any photo, video, audio or document.' },
-  { key: 'seal', ms: 4800, title: 'Seal it', text: 'It is encrypted on their own device and locked. Now nobody can read it, not even Sealed.', chain: ['create_seal', 'ok'] },
+  { key: 'seal', ms: 4800, title: 'Seal it', text: 'It is encrypted on their own device and locked. Only ciphertext leaves the device, and the seal is created on Solana.', chain: ['CreateSeal', 'ok'] },
   { key: 'choose', ms: 4800, title: 'Choose how it unlocks', text: 'Option A: on a date and time. Option B: only when the parts are merged.' },
   { key: 'timeA', ms: 6200, title: 'A. Wait for the time', text: 'It is sent to the receiver. Opening early is refused by Solana, and the attempt is recorded in public.', chain: ['RequestOpen: too early', 'bad'] },
   { key: 'openA', ms: 4800, title: 'A. Time reached: decrypted', text: 'At 09:00 Solana allows it. The key is released and the paper is decrypted on the receiver’s device.', chain: ['RequestOpen: open', 'ok'] },

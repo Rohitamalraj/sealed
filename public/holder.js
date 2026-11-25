@@ -87,7 +87,7 @@ $('releaseBtn').onclick = async () => {
     }
     const tx = el('a', { href: `${EXPLORER}/tx/${txHash}?cluster=devnet`, target: '_blank', rel: 'noopener' }, 'See the public record →');
     if (status === 'early' || status === 'not_holder') {
-      await api(`/api/seals/${sealId}/alerts`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ kind: status === 'early' ? 'early_release' : 'not_holder', account: secret.a, detail: `release_part returned ${status} in ${txHash}` }) });
+      await api(`/api/seals/${sealId}/alerts`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ kind: status === 'early' ? 'early_release' : 'not_holder', account: secret.a, detail: `ReleasePart returned ${status} in ${txHash}` }) });
       show('locked', el('h2', { text: status === 'early' ? 'Too early' : 'Not on the list' }),
         el('p', { text: status === 'early' ? `Please wait until ${istText(seal.unlockAtMs)}, then tap the button again. This early attempt was recorded and the owner was told.` : 'This account is not one of the trusted people for this file.' }), tx);
       $('status').textContent = ''; $('releaseBtn').disabled = status !== 'early'; return;
