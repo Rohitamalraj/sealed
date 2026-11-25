@@ -10,8 +10,8 @@ addEventListener('hashchange', () => location.reload());
 $('openLink').href = `/s/${sealId}`;
 try {
   secret = JSON.parse(new TextDecoder().decode(fromB64url(location.hash.slice(1))));
-  const named = /^(([a-z\d]+[-_])*[a-z\d]+\.)*([a-z\d]+[-_])*[a-z\d]+$/;
-  if (!named.test(secret.a || '') || !secret.w?.startsWith('w.') || (secret.s && !secret.s.startsWith('ed25519:'))) throw new Error();
+  const address = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/; // base58 Solana address
+  if (!address.test(secret.a || '') || !secret.w?.startsWith('w.') || (secret.s && !/^[A-Za-z0-9+/]{86}==$/.test(secret.s))) throw new Error();
   if (!secret.s && !secret.o) throw new Error();
 } catch { secret = null; }
 

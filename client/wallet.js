@@ -2,7 +2,7 @@
 // address: key holders sign ReleasePart, viewers on an allow-list sign a one-time message, and
 // Premium buyers send the Subscribe instruction.
 import { Connection, PublicKey, Transaction } from '@solana/web3.js';
-import { instructions, statusFromTx } from '../lib/sealedSolana.js';
+import { instructions, sendAndConfirm, statusFromTx } from '../lib/sealedSolana.js';
 
 const provider = () => window.phantom?.solana || window.solflare || window.backpack || window.solana || null;
 function need() {
@@ -21,8 +21,7 @@ async function signSendConfirm(rpcUrl, tx) {
   const { blockhash, lastValidBlockHeight } = await conn.getLatestBlockhash('confirmed');
   tx.recentBlockhash = blockhash;
   const signed = await p.signTransaction(tx);
-  const sig = await conn.sendRawTransaction(signed.serialize());
-  await conn.confirmTransaction({ signature: sig, blockhash, lastValidBlockHeight }, 'confirmed');
+  const sig = await sendAndConfirm(conn, signed.serialize());
   const done = await conn.getTransaction(sig, { commitment: 'confirmed', maxSupportedTransactionVersion: 0 });
   if (done?.meta?.err) throw new Error('The transaction failed on Solana');
   return { sig, done };

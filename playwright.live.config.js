@@ -3,8 +3,8 @@ import { mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
-// Live end-to-end test on NEAR testnet. Uses the deployed contract and operator from .env,
-// spends a little testnet NEAR, and takes about 3 minutes (it waits for real unlock times).
+// Live end-to-end test on Solana devnet. Uses the deployed program and operator from .env,
+// spends a little devnet SOL, and takes about 3 minutes (it waits for real unlock times).
 // Fixed path so the test can tamper with the stored encrypted file.
 export const dataDir = path.join(tmpdir(), 'sealed-paper-e2e'); mkdirSync(dataDir, { recursive: true });
 export default defineConfig({

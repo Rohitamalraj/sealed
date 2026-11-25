@@ -1,0 +1,16 @@
+{
+  "chain": "solana",
+  "cluster": "devnet",
+  "contract": "GiERaEA1caXKPVfqJAh8XEHd4zQE12UhDvqiZfSQiwoZ",
+  "program": "GiERaEA1caXKPVfqJAh8XEHd4zQE12UhDvqiZfSQiwoZ",
+  "configAccount": "CnjTgnEhg1fPStdeBTthQrr1jXwsyGr12AcD4eq32QAZ",
+  "owner": "8voZwqnd9z2ELAD86Ma4sao4H4aCA3wx99RZMF2dZEhv",
+  "operator": "Fxg5scH8CjoQmP5Ky6vLVAtJZuf7cP9StWsEBFC9g12v",
+  "deployTx": "2FtwiqiBQ1oykGA4boQxnFnDB8EnChoHAtfFHKodh2yqn8pdLDveqT6F49xKi2wNjFnLuYJL3PB9kBWS7P2mJug",
+  "initTx": "2Zypdf8LRo8ZS68bh8tvnmiyyVpY2zbexnQCfBhAnyC1Eu2TPubJ843qSZH4P5xZFRq2Vy7rSHwvceMZxdzEoBeV",
+  "fundTx": "2mzFy46brSQGZV92rZFFEy1h6ktGEbCd7U8j4ZLQ7MHENBFwopr7R6aFXYYmwVaniceitCJzJA7uKnjb5L91Zr71",
+  "pricePerMonthLamports": "100000000",
+  "pricePerMonthSol": 0.1,
+  "explorer": "https://explorer.solana.com/address/GiERaEA1caXKPVfqJAh8XEHd4zQE12UhDvqiZfSQiwoZ?cluster=devnet",
+  "recordedAt": "2026-11-25T12:32:58.229Z"
+}

@@ -8,8 +8,8 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { Connection, Keypair, LAMPORTS_PER_SOL, PublicKey, SystemProgram, Transaction, sendAndConfirmTransaction } from '@solana/web3.js';
-import { instructions, seeds, decodeConfig } from '../lib/sealedSolana.js';
+import { Connection, Keypair, LAMPORTS_PER_SOL, PublicKey, SystemProgram, Transaction } from '@solana/web3.js';
+import { instructions, seeds, decodeConfig, sendAndConfirm } from '../lib/sealedSolana.js';
 
 const [cmd, arg] = process.argv.slice(2);
 const readKey = (file) => Keypair.fromSecretKey(Uint8Array.from(JSON.parse(fs.readFileSync(file, 'utf8'))));
@@ -29,7 +29,12 @@ const rpc = String(process.env.SOLANA_RPC_URLS || '').split(',')[0].trim();
 if (!program || !rpc) throw new Error('Set SEAL_PROGRAM_ID and SOLANA_RPC_URLS in .env');
 const conn = new Connection(rpc, 'confirmed');
 const owner = readKey(process.env.SOLANA_OWNER_KEYPAIR || path.join(os.homedir(), '.config', 'solana', 'id.json'));
-const send = (...ixs) => sendAndConfirmTransaction(conn, new Transaction().add(...ixs), [owner], { commitment: 'confirmed' });
+async function send(...ixs) {
+  const { blockhash, lastValidBlockHeight } = await conn.getLatestBlockhash('confirmed');
+  const tx = new Transaction({ feePayer: owner.publicKey, blockhash, lastValidBlockHeight }).add(...ixs);
+  tx.sign(owner);
+  return sendAndConfirm(conn, tx.serialize());
+}
 
 if (cmd === 'init') {
   const ops = process.env.SEAL_OPS_SECRET_KEY ? Keypair.fromSecretKey(Uint8Array.from(JSON.parse(process.env.SEAL_OPS_SECRET_KEY))) : readKey(opsFile);

@@ -6,7 +6,7 @@ license = "MIT"
 description = "Sealed: time-locked and K-of-N sealed files with a public access log, as a Solana program"
 
 [lib]
-crate-type = ["cdylib", "lib"]
+crate-type = ["cdylib", "rlib"]
 
 [features]
 no-entrypoint = []

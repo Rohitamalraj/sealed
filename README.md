@@ -14,8 +14,8 @@ Built for the **Best App Overall on Solana** track.
 |---|---|
 | **Live demo** | `LIVE_DEMO_URL` (Solana devnet) |
 | **Demo video (under 3 minutes)** | `DEMO_VIDEO_URL` |
-| **Program ID (devnet)** | `PROGRAM_ID` · [explorer](https://explorer.solana.com/address/PROGRAM_ID?cluster=devnet) |
-| **Config account (PDA)** | `CONFIG_PDA` |
+| **Program ID (devnet)** | `GiERaEA1caXKPVfqJAh8XEHd4zQE12UhDvqiZfSQiwoZ` · [explorer](https://explorer.solana.com/address/GiERaEA1caXKPVfqJAh8XEHd4zQE12UhDvqiZfSQiwoZ?cluster=devnet) |
+| **Config account (PDA)** | `CnjTgnEhg1fPStdeBTthQrr1jXwsyGr12AcD4eq32QAZ` |
 | **Program code** | [`program/src/lib.rs`](program/src/lib.rs) (instructions) · [`program/src/state.rs`](program/src/state.rs) (accounts and rules) |
 
 The full deployment record (program, config account, operator, deploy and init transactions) is in [`docs/SEALED-DEPLOYMENT.json`](docs/SEALED-DEPLOYMENT.json), written by `npm run solana:init`.

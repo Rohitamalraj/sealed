@@ -5,7 +5,7 @@
 // Spends a little devnet SOL from the operator. Prints explorer links for every transaction.
 import { Connection, Keypair, Transaction } from '@solana/web3.js';
 import { createSealChain, sealChainConfig } from '../server/sealChain.js';
-import { instructions, seeds, statusFromTx } from '../lib/sealedSolana.js';
+import { instructions, seeds, sendAndConfirm, statusFromTx } from '../lib/sealedSolana.js';
 import { splitKey, randomBytes, sha256Hex } from '../lib/sealcrypto.js';
 
 const chain = createSealChain(sealChainConfig());
@@ -21,8 +21,7 @@ async function holderRelease(kp, sealId, commitment) {
   const { blockhash, lastValidBlockHeight } = await conn.getLatestBlockhash('confirmed');
   const tx = new Transaction({ feePayer: kp.publicKey, blockhash, lastValidBlockHeight }).add(instructions.releasePart(chain.config.program, kp.publicKey, sealId, commitment));
   tx.sign(kp);
-  const sig = await conn.sendRawTransaction(tx.serialize());
-  await conn.confirmTransaction({ signature: sig, blockhash, lastValidBlockHeight }, 'confirmed');
+  const sig = await sendAndConfirm(conn, tx.serialize());
   return { status: statusFromTx(await conn.getTransaction(sig, { commitment: 'confirmed', maxSupportedTransactionVersion: 0 })), tx: sig };
 }
 

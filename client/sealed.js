@@ -1,7 +1,7 @@
 // Browser bundle for Sealed: file encryption, Shamir parts, holder signing, QR codes.
 import { Connection, Keypair, Transaction } from '@solana/web3.js';
 import qrcode from 'qrcode-generator';
-import { decodeSeal, instructions, seeds, statusFromTx } from '../lib/sealedSolana.js';
+import { decodeSeal, instructions, seeds, sendAndConfirm, statusFromTx } from '../lib/sealedSolana.js';
 export * from '../lib/sealcrypto.js';
 
 const b64 = (u8) => btoa(String.fromCharCode(...u8));
@@ -24,8 +24,7 @@ export async function releasePart({ rpcUrls, contract, sealId, account, secretKe
       const { blockhash, lastValidBlockHeight } = await conn.getLatestBlockhash('confirmed');
       const tx = new Transaction({ feePayer: kp.publicKey, blockhash, lastValidBlockHeight }).add(instructions.releasePart(contract, kp.publicKey, sealId, commitment));
       tx.sign(kp);
-      const sig = await conn.sendRawTransaction(tx.serialize());
-      await conn.confirmTransaction({ signature: sig, blockhash, lastValidBlockHeight }, 'confirmed');
+      const sig = await sendAndConfirm(conn, tx.serialize());
       const done = await conn.getTransaction(sig, { commitment: 'confirmed', maxSupportedTransactionVersion: 0 });
       if (done?.meta?.err) throw new Error('Release transaction failed on-chain');
       return { status: statusFromTx(done), txHash: sig };

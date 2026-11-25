@@ -1,8 +1,8 @@
 // Solana access for the release service. The operator keypair (SEAL_OPS_SECRET_KEY) creates
 // seals, logs open attempts and alert hashes, and funds app-created holder keys so they can
 // sign their own release. Reads use "confirmed" state. Nothing here handles file content or key parts.
-import { Connection, Keypair, LAMPORTS_PER_SOL, PublicKey, SystemProgram, Transaction, sendAndConfirmTransaction } from '@solana/web3.js';
-import { decodeConfig, decodePlan, decodeSeal, instructions, isPubkey, seeds, statusFromTx } from '../lib/sealedSolana.js';
+import { Connection, Keypair, LAMPORTS_PER_SOL, PublicKey, SystemProgram, Transaction } from '@solana/web3.js';
+import { decodeConfig, decodePlan, decodeSeal, instructions, isPubkey, seeds, sendAndConfirm, statusFromTx } from '../lib/sealedSolana.js';
 
 const COMMITMENT = 'confirmed';
 
@@ -52,7 +52,10 @@ export function createSealChain(config = sealChainConfig()) {
     requireWrite();
     return serial(async () => {
       const c = connections[0];
-      const sig = await sendAndConfirmTransaction(c, new Transaction().add(...ixs), [config.opsKeypair], { commitment: COMMITMENT });
+      const { blockhash, lastValidBlockHeight } = await c.getLatestBlockhash(COMMITMENT);
+      const tx = new Transaction({ feePayer: config.opsKeypair.publicKey, blockhash, lastValidBlockHeight }).add(...ixs);
+      tx.sign(config.opsKeypair);
+      const sig = await sendAndConfirm(c, tx.serialize());
       const done = await rpc((x) => x.getTransaction(sig, { commitment: COMMITMENT, maxSupportedTransactionVersion: 0 }));
       const event = (done?.meta?.logMessages || []).map((l) => /EVENT_JSON:(\{.*\})/.exec(l)?.[1]).filter(Boolean)
         .map((j) => { try { return JSON.parse(j); } catch { return null; } }).filter(Boolean).pop() || null;
