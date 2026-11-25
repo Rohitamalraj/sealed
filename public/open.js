@@ -1,7 +1,13 @@
 import { $, api, el, toast, utcText, istText, countdown, bytesText, short, explorer, plainLog } from '/common.js';
-import { decryptFile, combineKey, fromB64url, sha256Hex, AuthFailure } from '/assets/sealed.js';
+import { decryptFile, combineKey, unwrapPart, fromB64url, sha256Hex, AuthFailure } from '/assets/sealed.js';
 
 const sealId = location.pathname.split('/').pop();
+// Split seals carry their wrap key in this link's fragment. Browsers never send a fragment
+// to the server, so the key stays on this device: the server holds only encrypted parts.
+const wrapKey = (() => {
+  const m = /[#&]k=([A-Za-z0-9_-]+)/.exec(location.hash);
+  try { return m ? fromB64url(m[1]) : null; } catch { return null; }
+})();
 const EXPLORER = await explorer();
 let seal, skew = 0, localCopy = null, opening = false, autoOpened = false;
 $('verifyLink').href = `/verify?id=${sealId}`;
@@ -131,7 +137,14 @@ async function openFile(auto = false) {
       $('statusLine').textContent = ''; return renderLog();
     }
     $('statusLine').textContent = 'Opening…';
-    const key = r.body.mode === 'single' ? fromB64url(r.body.key) : await combineKey(r.body.parts);
+    let key;
+    if (r.body.mode === 'single') key = fromB64url(r.body.key);
+    else {
+      if (!wrapKey) { showResult('tampered', el('h2', { text: 'This link is not complete' }), el('p', { text: 'The part of the link after "#" is missing, and it holds the key this device needs. Ask the sender for the whole link again.' })); $('statusLine').textContent = ''; return; }
+      // Each part is unwrapped here, in this browser. The server never had the wrap key.
+      const parts = await Promise.all(r.body.wrappedParts.map((w) => unwrapPart(wrapKey, w.part, w.account)));
+      key = await combineKey(parts);
+    }
     let out;
     try { out = await decryptFile(bytes, key); }
     catch (e) {

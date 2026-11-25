@@ -14,7 +14,6 @@ import { createChat } from './chat.js';
 import { createPlans, planLimits } from './plans.js';
 import { handleUpload } from '@vercel/blob/client';
 import { createAlerts, createGeo, createNotifier } from './alerts.js';
-import { unwrapPart } from '../lib/sealcrypto.js';
 import { createChallenges, verifyProof, validAccountId } from './walletAuth.js';
 
 const root = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
@@ -104,7 +103,8 @@ function validateMeta(m) {
     return { label, unlockAtMs, mode: 'single', k: 0, n: 0, holders: [], owner, viewers, viewOnce: m.viewOnce === true, kind: m.kind === 'message' ? 'message' : 'file' };
   }
   if (m.mode !== 'split') fail('Mode must be single or split');
-  if (typeof m.wrapKey !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(m.wrapKey)) fail('Split mode needs the 32-byte part wrap key');
+  // Split mode sends no key at all: the wrap key stays in the owner's browser and the receiver's link.
+  if ('wrapKey' in m) fail('Split mode must not send a wrap key to the server');
   const n = Number(m.n), k = Number(m.k);
   if (!Number.isInteger(n) || n < 2 || n > 20) fail('N must be between 2 and 20');
   if (!Number.isInteger(k) || k < 1 || k > n) fail('K must be between 1 and N');
@@ -275,8 +275,9 @@ export async function handler(req, res) {
       await store.saveMeta(sealId, { sealId, blobUrl, label: meta.label, mode: meta.mode, k: meta.k, n: meta.n, unlockAtMs: meta.unlockAtMs, fileHash: raw.fileHash,
         size: bytes.length, createdAt: new Date().toISOString(), createTx: created.txHash, fundTxs, holders: meta.holders, owner: meta.owner, viewers: meta.viewers,
         viewOnce: meta.viewOnce, kind: meta.kind, unlockBy: meta.unlockBy || 'time',
+        // Split mode is end-to-end: the wrap key never reaches this server, so the stored
+        // parts stay encrypted here and only the receiver's link can unwrap them.
         ownerTokenHash: store.tokenHash(ownerToken), escrowedKey: meta.mode === 'single' ? sealBox(escrow, Buffer.from(raw.fileKey, 'base64url')) : null,
-        escrowedWrapKey: meta.mode === 'split' ? sealBox(escrow, Buffer.from(raw.wrapKey, 'base64url')) : null,
         alertContacts: [meta.owner, ...meta.holders.map((h) => h.contact)].filter((c) => c.email || c.phone), parts: {} });
       await store.recordActivity({ at: new Date().toISOString(), sealId, kind: 'create', mode: meta.mode, k: meta.k, n: meta.n, tx: created.txHash });
       for (const tx of fundTxs) await store.recordActivity({ at: new Date().toISOString(), sealId, kind: 'fund', tx });
@@ -361,7 +362,7 @@ export async function handler(req, res) {
           }
           return send(res, 200, { status, tx: r.txHash, mode: 'single', viewer, viewOnce: Boolean(meta.viewOnce), key });
         }
-        return send(res, 200, { status, tx: r.txHash, mode: 'split', viewer, parts: Object.values(meta.parts || {}) });
+        return send(res, 200, { status, tx: r.txHash, mode: 'split', viewer, wrappedParts: Object.entries(meta.parts || {}).map(([account, part]) => ({ account, part })) });
       }
 
       if (action === 'parts' && req.method === 'POST') {
@@ -372,9 +373,9 @@ export async function handler(req, res) {
         if (i < 0) return send(res, 403, { error: 'Not a holder of this seal' });
         if (!onChain.released.includes(body.account)) return send(res, 409, { error: 'Release your part on Solana first; the program has not recorded it yet' });
         if (sha256(Buffer.from(body.part, 'utf8')) !== onChain.commitments[i]) return send(res, 400, { error: 'Part does not match the on-chain commitment' });
-        // Only now, after the contract recorded this holder's release, is the part unwrapped.
-        const plain = await unwrapPart(new Uint8Array(openBox(escrow, meta.escrowedWrapKey)), body.part, body.account);
-        const next = await store.updateMeta(sealId, (x) => { x.parts = { ...(x.parts || {}), [body.account]: plain }; });
+        // The part is stored exactly as the holder sent it: still encrypted with the wrap key,
+        // which only the receiver's link holds. This server cannot read it.
+        const next = await store.updateMeta(sealId, (x) => { x.parts = { ...(x.parts || {}), [body.account]: body.part }; });
         if (typeof body.txHash === 'string' && /^[1-9A-HJ-NP-Za-km-z]{43,44}$/.test(body.txHash) && !meta.parts?.[body.account]) {
           await store.recordActivity({ at: new Date().toISOString(), sealId, kind: 'release:released', tx: body.txHash });
         }

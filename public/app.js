@@ -156,7 +156,7 @@ $('sealForm').onsubmit = async (e) => {
     const viewers = viewerList();
     for (const id of viewers) { const d = describe(await lookup(id)); if (!d.ok) throw new Error(`Who can open it: ${d.text.replace(/^✕ /, '')}`); }
     const meta = { label, unlockAtMs, mode, unlockBy: unlock, fileHash: hash, viewers, owner: { email: $('ownerEmail').value, phone: $('ownerPhone').value } };
-    let holderSecrets = [];
+    let holderSecrets = [], shareSecret = null;
     if (mode === 'single') meta.fileKey = toB64url(key);
     else {
       const n = pairMerge() ? 2 : Number($('n').value), k = pairMerge() ? 2 : Number($('k').value);
@@ -175,7 +175,9 @@ $('sealForm').onsubmit = async (e) => {
         return { ...hk, wrapped, label: r.querySelector('.h-label').value.trim() || `Holder ${i + 1}`, email: r.querySelector('.h-email').value.trim(), phone: r.querySelector('.h-phone').value.trim() };
       }));
       const { sha256Hex } = await import('/assets/sealed.js');
-      meta.n = n; meta.k = k; meta.wrapKey = toB64url(wrapKey);
+      // End-to-end: the wrap key is NEVER sent to the server. It travels only in the
+      // receiver link's fragment, which browsers do not send in HTTP requests.
+      meta.n = n; meta.k = k; shareSecret = toB64url(wrapKey);
       meta.holders = await Promise.all(holderSecrets.map(async (h) => ({ account: h.account, own: h.own, commitment: await sha256Hex(new TextEncoder().encode(h.wrapped)), label: h.label, contact: { email: h.email, phone: h.phone } })));
     }
     key.fill(0);
@@ -193,7 +195,7 @@ $('sealForm').onsubmit = async (e) => {
       r = await api('/api/seals', { method: 'POST', headers: { ...headers, 'content-type': 'application/json' }, body: JSON.stringify({ blobUrl }) });
     } else r = await api('/api/seals', { method: 'POST', headers, body: sealed });
     if (!r.ok) throw new Error(r.body.error || 'Sealing failed');
-    const seal = { sealId: r.body.sealId, ownerToken: r.body.ownerToken, label, unlockAtMs, mode, unlock, k: meta.k || 0, n: meta.n || 0, createTx: r.body.createTx, fileName: f.name, size: f.size, createdAt: Date.now(), viewers };
+    const seal = { sealId: r.body.sealId, ownerToken: r.body.ownerToken, label, unlockAtMs, mode, unlock, k: meta.k || 0, n: meta.n || 0, createTx: r.body.createTx, fileName: f.name, size: f.size, createdAt: Date.now(), viewers, secret: shareSecret };
     saveMine([seal, ...mine()]);
     if (replacing) { const old = replacing; replacing = null; if (await cancelSeal(old, { quiet: true, replacedBy: seal.sealId })) toast(`New version locked. The old "${old.label}" is cancelled; send the new link.`, 7000); }
     showSealed(seal, holderSecrets);

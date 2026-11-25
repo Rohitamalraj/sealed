@@ -42,9 +42,10 @@ export const bytesText = (n) => n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' :
 export const short = (s, n = 6) => !s ? '—' : s.length > n * 2 + 1 ? `${s.slice(0, n)}…${s.slice(-n)}` : s;
 
 // ---------- sharing ----------
-export const shareUrl = (sealId) => `${location.origin}/s/${sealId}`;
+/** The receiver link. For split seals the fragment carries the wrap key, which never reaches the server. */
+export const shareUrl = (sealId, secret) => `${location.origin}/s/${sealId}${secret ? '#k=' + secret : ''}`;
 export function shareText(seal) {
-  return `"${seal.label}" is locked until ${istText(seal.unlockAtMs)}. Nobody can open it before then. Open it here at that time: ${shareUrl(seal.sealId)}`;
+  return `"${seal.label}" is locked until ${istText(seal.unlockAtMs)}. Nobody can open it before then. Open it here at that time: ${shareUrl(seal.sealId, seal.secret)}`;
 }
 export const whatsappUrl = (text, phone) => `https://wa.me/${phone ? phone.replace(/[^0-9]/g, '') : ''}?text=${encodeURIComponent(text)}`;
 export const mailtoUrl = (to, subject, body) => `mailto:${encodeURIComponent(to || '')}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
@@ -53,7 +54,7 @@ export function icsFile(seal) {
   const esc = (s) => String(s).replace(/[\\,;]/g, (c) => '\\' + c).replace(/\n/g, '\\n');
   return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Sealed//EN', 'BEGIN:VEVENT', `UID:${seal.sealId}@sealed-paper`, `DTSTAMP:${stamp(Date.now())}`,
     `DTSTART:${stamp(seal.unlockAtMs)}`, `DTEND:${stamp(seal.unlockAtMs + 15 * 60000)}`, `SUMMARY:${esc('Opens: ' + seal.label)}`,
-    `DESCRIPTION:${esc(shareText(seal))}`, `URL:${shareUrl(seal.sealId)}`, 'BEGIN:VALARM', 'TRIGGER:-PT5M', 'ACTION:DISPLAY', 'DESCRIPTION:Sealed file unlocks in 5 minutes', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+    `DESCRIPTION:${esc(shareText(seal))}`, `URL:${shareUrl(seal.sealId, seal.secret)}`, 'BEGIN:VALARM', 'TRIGGER:-PT5M', 'ACTION:DISPLAY', 'DESCRIPTION:Sealed file unlocks in 5 minutes', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
 }
 export function download(name, data, type) {
   const a = el('a', { href: URL.createObjectURL(new Blob([data], { type })), download: name });
@@ -70,7 +71,7 @@ export async function sealedDocument(seal) {
 }
 
 export function shareButtons(seal, { qr } = {}) {
-  const text = shareText(seal), url = shareUrl(seal.sealId);
+  const text = shareText(seal), url = shareUrl(seal.sealId, seal.secret);
   const wrap = el('div', { class: 'share-row' },
     el('button', { type: 'button', class: 'secondary', onclick: () => copy(url) }, 'Copy link'),
     el('a', { class: 'btn ghost', href: whatsappUrl(text), target: '_blank', rel: 'noopener' }, 'WhatsApp'),
@@ -89,7 +90,7 @@ export function shareButtons(seal, { qr } = {}) {
 function printQr(seal, svg) {
   const w = window.open('', '_blank', 'width=480,height=640');
   if (!w) return toast('Allow pop-ups to print the QR code');
-  w.document.write(`<!doctype html><title>${seal.label.replace(/</g, '&lt;')}</title><body style="font-family:sans-serif;text-align:center;padding:24px"><h2>${seal.label.replace(/</g, '&lt;')}</h2><p>Locked until ${istText(seal.unlockAtMs)}. Scan to open it then.</p><div style="width:320px;margin:auto">${svg}</div><p>${shareUrl(seal.sealId)}</p></body>`);
+  w.document.write(`<!doctype html><title>${seal.label.replace(/</g, '&lt;')}</title><body style="font-family:sans-serif;text-align:center;padding:24px"><h2>${seal.label.replace(/</g, '&lt;')}</h2><p>Locked until ${istText(seal.unlockAtMs)}. Scan to open it then.</p><div style="width:320px;margin:auto">${svg}</div><p>${shareUrl(seal.sealId, seal.secret)}</p></body>`);
   w.document.close(); w.print();
 }
 
