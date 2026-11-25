@@ -5,8 +5,8 @@ import { memoryKv } from '../server/kv.js';
 
 function setup({ active = true } = {}) {
   let t = 1_000_000, reads = 0;
-  const chain = { viewOn: async (contract, method, args) => { reads++; assert.equal(method, 'get_plan'); return { account: args.account, active, premium_until_ms: String(t + 86400_000) }; } };
-  const plans = createPlans({ chain, kv: memoryKv({ now: () => t }), secret: 'test-secret', contract: 'plans.testnet', now: () => t });
+  const chain = { getPlan: async (account) => { reads++; return { account, active, premium_until_ms: t + 86400_000 }; } };
+  const plans = createPlans({ chain, kv: memoryKv({ now: () => t }), secret: 'test-secret', contract: 'SeaLed1111111111111111111111111111111111111', now: () => t });
   return { plans, tick: (ms) => { t += ms; }, reads: () => reads };
 }
 

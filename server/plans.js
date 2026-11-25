@@ -1,5 +1,5 @@
-// Free and Premium plans. Premium is bought on the plans contract (subscribe), read live from
-// NEAR (get_plan, cached 60 s), and proven by the buyer once with a NEP-413 signature. The
+// Free and Premium plans. Premium is bought with the program's Subscribe instruction (paid in SOL),
+// read live from the buyer's plan account on Solana (cached 60 s), and proven once with a wallet signature. The
 // server then issues a signed 24-hour pass so the browser does not have to sign every lock.
 import { createHmac, timingSafeEqual } from 'node:crypto';
 
@@ -18,7 +18,7 @@ export function createPlans({ chain, kv, secret, contract, now = Date.now }) {
     if (!contract) return { account, active: false, premiumUntilMs: 0 };
     const hit = cache.get(account);
     if (hit && now() - hit.at < 60_000) return hit.value;
-    const p = await chain.viewOn(contract, 'get_plan', { account });
+    const p = await chain.getPlan(account);
     const value = { account, active: Boolean(p.active), premiumUntilMs: Number(p.premium_until_ms) };
     cache.set(account, { at: now(), value });
     return value;

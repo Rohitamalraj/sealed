@@ -35,7 +35,7 @@ async function load() {
   renderProgress(); renderLog();
 }
 
-// ---------- allow-listed seals: prove the viewer's NEAR account ----------
+// ---------- allow-listed seals: prove the viewer's Solana wallet ----------
 let walletMod;
 const wallet = async () => (walletMod ||= await import('/assets/wallet.js'));
 async function refreshWallet() {
@@ -43,15 +43,15 @@ async function refreshWallet() {
   catch { $('walletState').textContent = 'Wallet unavailable'; return null; }
 }
 $('connectBtn').onclick = async () => {
-  try { const w = await wallet(); if (await w.connectedAccount()) await w.disconnect(); await w.connect((await api('/api/config')).body.contract); await refreshWallet(); }
+  try { const w = await wallet(); if (await w.connectedAccount()) await w.disconnect(); await w.connect(); await refreshWallet(); }
   catch (e) { toast('Wallet: ' + e.message, 6000); }
 };
 async function accountProof() {
   if (!seal.restricted) return null;
   if (!(await refreshWallet())) await $('connectBtn').onclick();
-  if (!(await refreshWallet())) throw new Error('Please connect your NEAR wallet app first');
+  if (!(await refreshWallet())) throw new Error('Please connect your Solana wallet first');
   const c = await api(`/api/seals/${sealId}/challenge`);
-  $('statusLine').textContent = 'Please confirm in your NEAR wallet app…';
+  $('statusLine').textContent = 'Please confirm in your Solana wallet…';
   const signed = await (await wallet()).proveAccount(c.body);
   return { ...signed, nonce: c.body.nonce };
 }
@@ -108,7 +108,7 @@ async function openFile(auto = false) {
       showResult('tampered', el('h2', { text: r.status === 403 ? 'Not allowed' : 'Please confirm who you are' }), el('p', { text: r.body.message || r.body.error }));
       $('statusLine').textContent = ''; return renderLog();
     }
-    const txLink = r.body.tx ? el('a', { href: `${EXPLORER}/txns/${r.body.tx}`, target: '_blank', rel: 'noopener' }, 'See the public record →') : null;
+    const txLink = r.body.tx ? el('a', { href: `${EXPLORER}/tx/${r.body.tx}?cluster=devnet`, target: '_blank', rel: 'noopener' }, 'See the public record →') : null;
     if (r.status === 423) {
       showResult('locked', el('h2', { text: 'Still locked' }), el('p', { text: `It is too early. This file opens on ${istText(seal.unlockAtMs)}. Your attempt has been recorded and the owner has been told.` }), txLink);
       $('statusLine').textContent = ''; return renderLog();

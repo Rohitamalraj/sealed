@@ -9,7 +9,7 @@ export async function api(path, opts = {}) {
 }
 let configP;
 export const config = () => (configP ||= api('/api/config').then((r) => r.body));
-/** Block explorer base URL from the server's configuration (NEAR_EXPLORER_URL). */
+/** Block explorer base URL from the server's configuration (the Solana explorer). */
 export const explorer = async () => (await config()).explorer;
 
 export function el(tag, attrs = {}, ...children) {

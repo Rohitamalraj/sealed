@@ -31,7 +31,7 @@ async function load() {
   $('until').textContent = seal.unlockBy === 'merge' ? `No time limit. It opens when ${seal.k} of ${seal.n} parts are merged.` : `You can say yes from ${istText(seal.unlockAtMs)}`;
   if (seal.unlockBy === 'merge') $('howTo').replaceChildren('You hold one part of the key to this file. One part alone cannot open it. There is no time limit: tap ', el('b', { text: 'Merge my part' }), ` to add your part. The file opens when ${seal.k} of ${seal.n} parts are merged.`);
   if (seal.unlockBy === 'merge') $('who').textContent = `${secret.l ? secret.l + ', you' : 'You'} hold part of the key · ${seal.k} of ${seal.n} parts must be merged`;
-  $('account').textContent = secret.s ? '' : `Your NEAR account: ${secret.a}`;
+  $('account').textContent = secret.s ? '' : `Your key's Solana address: ${secret.a}`;
   if (!secret.s) { $('walletBox').classList.remove('hidden'); $('ownAccount').textContent = secret.a; void refreshWallet(); }
   if (!seal.chain?.releasedAccounts?.includes(secret.a)) { $('releaseBtn').textContent = seal.unlockBy === 'merge' ? 'Merge my part' : 'Say yes'; $('releaseBtn').disabled = false; }
   render();
@@ -49,7 +49,7 @@ setInterval(() => {
 }, 250);
 setInterval(async () => { if (!seal || document.hidden) return; const r = await api(`/api/seals/${sealId}`); if (r.ok) { seal = r.body; render(); } }, 6000);
 
-// ---------- own NEAR account: sign with Meteor Wallet ----------
+// ---------- own Solana wallet: sign with Phantom, Solflare or Backpack ----------
 let walletMod;
 const wallet = async () => (walletMod ||= await import('/assets/wallet.js'));
 async function refreshWallet() {
@@ -65,7 +65,7 @@ $('connectBtn').onclick = async () => {
   try {
     const cfg = await config(), w = await wallet();
     if (await w.connectedAccount()) await w.disconnect();
-    await w.connect(cfg.contract);
+    await w.connect();
     await refreshWallet();
   } catch (e) { toast('Wallet: ' + e.message, 6000); }
 };
@@ -81,11 +81,11 @@ $('releaseBtn').onclick = async () => {
     if (secret.s) ({ status, txHash } = await releasePart({ rpcUrls: cfg.rpcUrls, contract: cfg.contract, sealId, account: secret.a, secretKey: secret.s, commitment }));
     else {
       const who = await refreshWallet();
-      if (who !== secret.a) throw new Error(`Please connect ${secret.a} in your NEAR wallet app first`);
-      $('status').textContent = 'Please approve in your NEAR wallet app…';
-      ({ status, txHash } = await (await wallet()).walletRelease(cfg.contract, sealId, commitment));
+      if (who !== secret.a) throw new Error(`Please connect ${secret.a} in your Solana wallet first`);
+      $('status').textContent = 'Please approve in your Solana wallet…';
+      ({ status, txHash } = await (await wallet()).walletRelease(cfg.contract, sealId, commitment, cfg.rpcUrls[0]));
     }
-    const tx = el('a', { href: `${EXPLORER}/txns/${txHash}`, target: '_blank', rel: 'noopener' }, 'See the public record →');
+    const tx = el('a', { href: `${EXPLORER}/tx/${txHash}?cluster=devnet`, target: '_blank', rel: 'noopener' }, 'See the public record →');
     if (status === 'early' || status === 'not_holder') {
       await api(`/api/seals/${sealId}/alerts`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ kind: status === 'early' ? 'early_release' : 'not_holder', account: secret.a, detail: `release_part returned ${status} in ${txHash}` }) });
       show('locked', el('h2', { text: status === 'early' ? 'Too early' : 'Not on the list' }),

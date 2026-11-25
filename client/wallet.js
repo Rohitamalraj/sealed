@@ -1,38 +1,54 @@
-// Meteor Wallet for people who use their own named NEAR account:
-// key holders sign release_part, and viewers on an allow-list sign a NEP-413 message.
-import { setupWalletSelector, actionCreators } from '@near-wallet-selector/core';
-import { setupMeteorWallet } from '@near-wallet-selector/meteor-wallet';
+// Solana wallet (Phantom, Solflare, Backpack or any injected wallet) for people who use their own
+// address: key holders sign ReleasePart, viewers on an allow-list sign a one-time message, and
+// Premium buyers send the Subscribe instruction.
+import { Connection, PublicKey, Transaction } from '@solana/web3.js';
+import { instructions, statusFromTx } from '../lib/sealedSolana.js';
 
-let selector;
-const session = async () => (selector ||= await setupWalletSelector({ network: 'testnet', modules: [setupMeteorWallet()] }));
-export async function connectedAccount() {
-  return (await session()).store.getState().accounts.find((a) => a.active)?.accountId || null;
+const provider = () => window.phantom?.solana || window.solflare || window.backpack || window.solana || null;
+function need() {
+  const p = provider();
+  if (!p) throw new Error('No Solana wallet found. Install Phantom or Solflare, switch it to Devnet, then try again.');
+  return p;
 }
-/** Sign in, scoped to the Sealed contract's release_part method. */
-export async function connect(contractId) {
-  const wallet = await (await session()).wallet('meteor-wallet');
-  await wallet.signIn({ contractId, methodNames: ['release_part'] });
-  return connectedAccount();
+export const hasWallet = () => Boolean(provider());
+export async function connectedAccount() { const p = provider(); return p?.publicKey ? p.publicKey.toBase58() : null; }
+export async function connect() { const p = need(); const r = await p.connect(); return (r?.publicKey || p.publicKey).toBase58(); }
+export async function disconnect() { await provider()?.disconnect?.(); }
+
+async function signSendConfirm(rpcUrl, tx) {
+  const p = need(), conn = new Connection(rpcUrl, 'confirmed');
+  tx.feePayer = p.publicKey;
+  const { blockhash, lastValidBlockHeight } = await conn.getLatestBlockhash('confirmed');
+  tx.recentBlockhash = blockhash;
+  const signed = await p.signTransaction(tx);
+  const sig = await conn.sendRawTransaction(signed.serialize());
+  await conn.confirmTransaction({ signature: sig, blockhash, lastValidBlockHeight }, 'confirmed');
+  const done = await conn.getTransaction(sig, { commitment: 'confirmed', maxSupportedTransactionVersion: 0 });
+  if (done?.meta?.err) throw new Error('The transaction failed on Solana');
+  return { sig, done };
 }
-export async function disconnect() { const s = await session(); if (s.store.getState().selectedWalletId) await (await s.wallet()).signOut(); }
-/** Holder signs release_part with their own account. */
-export async function walletRelease(contractId, sealId, commitment) {
-  const wallet = await (await session()).wallet();
-  const outcome = await wallet.signAndSendTransaction({ receiverId: contractId,
-    actions: [actionCreators.functionCall('release_part', { seal_id: sealId, part_commitment: commitment }, 15_000_000_000_000n, 0n)] });
-  const value = outcome?.status?.SuccessValue;
-  return { status: value ? JSON.parse(atob(value)) : 'unknown', txHash: outcome?.transaction?.hash || outcome?.transaction_outcome?.id };
+
+/** Holder signs ReleasePart with their own wallet. */
+export async function walletRelease(programId, sealId, commitment, rpcUrl) {
+  const p = need(); if (!p.publicKey) await connect();
+  const { sig, done } = await signSendConfirm(rpcUrl, new Transaction().add(instructions.releasePart(programId, p.publicKey, sealId, commitment)));
+  return { status: statusFromTx(done) || 'unknown', txHash: sig };
 }
-/** NEP-413 signed message proving control of the account; no transaction, no gas. */
-export async function proveAccount({ message, nonce, recipient }) {
-  const wallet = await (await session()).wallet();
-  const signed = await wallet.signMessage({ message, nonce: Uint8Array.from(atob(nonce), (c) => c.charCodeAt(0)), recipient });
-  return { accountId: signed.accountId, publicKey: signed.publicKey, signature: signed.signature };
+
+/** Same text the server verifies (server/walletAuth.js challengeText). */
+const challengeText = ({ message, nonce, recipient }) => `${message}\n\nApp: ${recipient}\nNonce: ${nonce}`;
+
+/** Signed message proving control of the address; no transaction, no fee. */
+export async function proveAccount(challenge) {
+  const p = need(); if (!p.publicKey) await connect();
+  const out = await p.signMessage(new TextEncoder().encode(challengeText(challenge)), 'utf8');
+  const sig = out?.signature || out;
+  return { accountId: p.publicKey.toBase58(), nonce: challenge.nonce, signature: btoa(String.fromCharCode(...sig)) };
 }
-/** Pay for Premium: subscribe(months) on the plans contract with exactly price × months attached. */
-export async function walletSubscribe(plansContract, months, totalYocto) {
-  const wallet = await (await session()).wallet();
-  const outcome = await wallet.signAndSendTransaction({ receiverId: plansContract,
-    actions: [actionCreators.functionCall('subscribe', { months }, 30_000_000_000_000n, BigInt(totalYocto))] });
-  return { txHash: outcome?.transaction?.hash || outcome?.transaction_outcome?.id };
+
+/** Pay for Premium: Subscribe(months); the program moves price × months SOL to its config account. */
+export async function walletSubscribe(programId, months, rpcUrl) {
+  const p = need(); if (!p.publicKey) await connect();
+  const { sig } = await signSendConfirm(rpcUrl, new Transaction().add(instructions.subscribe(programId, p.publicKey, months)));
+  return { txHash: sig };
 }

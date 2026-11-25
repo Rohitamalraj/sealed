@@ -58,7 +58,7 @@ function countTo(node, value) {
   requestAnimationFrame(step);
 }
 
-// Live values from the public record (contract count) and the activity log (each entry has a NEAR tx).
+// Live values from the public record (contract count) and the activity log (each entry has a Solana transaction).
 const lines = [];
 const log = (t) => { lines.push('> ' + t); while (lines.length > 5) lines.shift(); $('feed').textContent = lines.join('\n'); };
 const KIND = { create: 'File locked', fund: 'Trusted person set up', 'open:open': 'Opened on time', 'open:early': 'Early open refused', 'alert:early_open': 'Early attempt alert', 'alert:not_allowed': 'Unallowed account refused', 'alert:cancelled': 'File cancelled', 'alert:viewed_once': 'View-once message opened', 'release:released': 'Trusted person released a part' };
@@ -95,6 +95,6 @@ tick(); setInterval(() => !document.hidden && tick(), 10000);
 const { explorer: EXPLORER } = await config();
 fetch('/docs-deployment.json').then((r) => (r.ok ? r.json() : null)).catch(() => null).then((d) => {
   if (!d) return;
-  const items = [['The program', `${EXPLORER}/address/${d.contract}`, d.contract], ['Put online in', `${EXPLORER}/txns/${d.deployTx}`, d.deployTx.slice(0, 10) + '…'], ['Service account', `${EXPLORER}/address/${d.operator}`, d.operator]];
+  const items = [['The program', `${EXPLORER}/address/${d.contract}?cluster=devnet`, d.contract], ['Put online in', `${EXPLORER}/tx/${d.deployTx}?cluster=devnet`, d.deployTx.slice(0, 10) + '…'], ['Service account', `${EXPLORER}/address/${d.operator}?cluster=devnet`, d.operator]];
   $('deployLinks').replaceChildren(...items.map(([k, href, v]) => el('a', { href, target: '_blank', rel: 'noopener' }, el('span', { class: 'stat-label', text: k }), el('code', { text: v }))));
 });

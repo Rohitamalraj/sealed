@@ -1,4 +1,4 @@
-// Sealed release service. It stores encrypted files, logs open attempts on NEAR,
+// Sealed release service. It stores encrypted files, logs open attempts on Solana,
 // creates alerts, and hands out key material only after the contract says the seal is open:
 //   single mode: the escrowed file key, after request_open returns "open"
 //   split mode:  parts that holders released on-chain and then posted here
@@ -15,7 +15,7 @@ import { createPlans, planLimits } from './plans.js';
 import { handleUpload } from '@vercel/blob/client';
 import { createAlerts, createGeo, createNotifier } from './alerts.js';
 import { unwrapPart } from '../lib/sealcrypto.js';
-import { createChallenges, verifyProof, validAccountId } from './nearAuth.js';
+import { createChallenges, verifyProof, validAccountId } from './walletAuth.js';
 
 const root = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
 const ON_VERCEL = Boolean(process.env.VERCEL);
@@ -34,16 +34,16 @@ const store = CLOUD ? openCloudStore(kv) : openSealStore(dataDir);
 const alerts = createAlerts({ store, chain, kv, geo: createGeo(), notify: createNotifier(), awaitBackground: ON_VERCEL });
 const challenges = createChallenges({ kv });
 const LIMITS = planLimits();
-const plans = createPlans({ chain, kv, secret: process.env.SEAL_ESCROW_SECRET, contract: process.env.SEAL_PLANS_CONTRACT || null });
+const plans = createPlans({ chain, kv, secret: process.env.SEAL_ESCROW_SECRET, contract: chain.config.program });
 let escrow = null; try { escrow = escrowKey(); } catch { /* single mode disabled until configured */ }
 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css', '.json': 'application/json',
   '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png', '.ttf': 'font/ttf', '.woff2': 'font/woff2', '.ics': 'text/calendar' };
 
-const WALLET_HOSTS = 'https://wallet.meteorwallet.app https://testnet.meteorwallet.app';
+const WALLET_HOSTS = ''; // Solana wallets (Phantom, Solflare, Backpack) are browser extensions: no extra hosts
 const BLOB_HOSTS = 'https://vercel.com https://*.blob.vercel-storage.com'; // browser uploads ciphertext directly to Vercel Blob
-const RPC_HOSTS = chain.config.rpcUrls.map((u) => new URL(u).origin).join(' ');
-const CSP = `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; connect-src 'self' ${RPC_HOSTS} ${WALLET_HOSTS} ${BLOB_HOSTS}; font-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self' ${WALLET_HOSTS}`;
+const RPC_HOSTS = chain.config.rpcUrls.flatMap((u) => [new URL(u).origin, new URL(u).origin.replace(/^https:/, 'wss:')]).join(' ');
+const CSP = `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; connect-src 'self' ${RPC_HOSTS} ${WALLET_HOSTS} ${BLOB_HOSTS}; font-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'`;
 
 function send(res, code, body, type = 'application/json', extra = {}) {
   res.writeHead(code, { 'content-type': type, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer',
@@ -74,7 +74,7 @@ const chat = createChat({ kv });
 const MAX_UPLOAD = Number(process.env.SEAL_MAX_FILE_MB || 100) * 1024 * 1024;
 
 // ---------- seal validation ----------
-// Holders are either app-created implicit accounts (64 hex) or the person's own named NEAR account.
+// Holders are either app-created keys (generated in the owner's browser) or the person's own Solana wallet address.
 const ACCOUNT = { test: (id) => validAccountId(id) };
 const MAX_VIEWERS = 50;
 const HEX64 = /^[0-9a-f]{64}$/;
@@ -82,7 +82,7 @@ function cleanContact(c) {
   const out = {};
   if (typeof c?.email === 'string' && /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/.test(c.email.trim())) out.email = c.email.trim().slice(0, 254);
   if (typeof c?.phone === 'string' && /^\+?[0-9 ]{8,18}$/.test(c.phone.trim())) out.phone = c.phone.replace(/ /g, '');
-  if (typeof c?.near === 'string' && /^[a-z0-9._-]{2,64}$/.test(c.near.trim())) out.near = c.near.trim();
+  if (typeof c?.wallet === 'string' && validAccountId(c.wallet.trim())) out.wallet = c.wallet.trim();
   return out;
 }
 function validateMeta(m) {
@@ -94,10 +94,10 @@ function validateMeta(m) {
   if (!Number.isSafeInteger(unlockAtMs) || unlockAtMs < Date.now() + 20_000) fail('Unlock time must be at least 20 seconds in the future');
   if (unlockAtMs > Date.now() + 366 * 86400_000) fail('Unlock time must be within a year');
   const owner = cleanContact(m.owner || {});
-  // Optional allow-list: only these NEAR accounts may open, after proving ownership with their wallet.
+  // Optional allow-list: only these Solana addresses may open, after proving ownership with their wallet.
   const viewers = Array.isArray(m.viewers) ? [...new Set(m.viewers.map((v) => String(v).trim().toLowerCase()).filter(Boolean))] : [];
   if (viewers.length > MAX_VIEWERS) fail(`At most ${MAX_VIEWERS} viewer accounts`);
-  for (const v of viewers) if (!validAccountId(v)) fail(`"${v}" is not a valid NEAR account`);
+  for (const v of viewers) if (!validAccountId(v)) fail(`"${v}" is not a valid Solana address`);
   if (m.mode === 'single') {
     if (typeof m.fileKey !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(m.fileKey)) fail('Single mode needs the 32-byte file key');
     // Secret messages: viewOnce destroys the key after the first successful opening.
@@ -115,7 +115,7 @@ function validateMeta(m) {
     return { account: h.account, own: h.own === true, commitment: h.commitment, label: String(h.label || `Holder ${i + 1}`).trim().slice(0, 80), contact: cleanContact(h.contact || {}) };
   });
   if (new Set(holders.map((h) => h.account)).size !== n) fail('Holder accounts must be unique');
-  for (const h of holders) if (!h.own && !/^[0-9a-f]{64}$/.test(h.account)) fail(`${h.account}: app-created holder accounts must be implicit`);
+  for (const h of holders) if (!validAccountId(h.account)) fail(`${h.account} is not a Solana address`);
   if (m.viewOnce) fail('View once is only available when no trusted people are needed');
   return { label, unlockAtMs, mode: 'split', k, n, holders, owner, viewers, viewOnce: false, kind: m.kind === 'message' ? 'message' : 'file', unlockBy: m.unlockBy === 'merge' ? 'merge' : 'time' };
 }
@@ -185,16 +185,16 @@ export async function handler(req, res) {
       const account = plans.readPass(req.headers['x-plan-pass']);
       const info = account ? await plans.plan(account) : null;
       let price = null;
-      if (plans.contract) { try { price = (await chain.viewOn(plans.contract, 'get_config')).price_per_month_yocto; } catch { /* shown as unknown */ } }
-      return send(res, 200, { contract: plans.contract, pricePerMonthYocto: price, limits: LIMITS, account, premium: Boolean(info?.active), premiumUntilMs: info?.premiumUntilMs || 0 });
+      if (plans.contract) { try { price = (await chain.getConfig()).price_lamports_per_month; } catch { /* shown as unknown */ } }
+      return send(res, 200, { contract: plans.contract, pricePerMonthLamports: price, limits: LIMITS, account, premium: Boolean(info?.active), premiumUntilMs: info?.premiumUntilMs || 0 });
     }
     if (p === '/api/plan/challenge' && req.method === 'GET') return send(res, 200, await challenges.issue('plan-pass', plans.contract || chain.config.contract));
     if (p === '/api/plan/pass' && req.method === 'POST') {
-      // The buyer proves their NEAR account once; the server checks Premium on NEAR and issues a 24 h pass.
+      // The buyer proves their Solana address once; the server checks Premium on Solana and issues a 24 h pass.
       const body = await readJson(req);
       const challenge = await challenges.take(String(body.proof?.nonce || ''), 'plan-pass');
-      const proof = challenge ? await verifyProof(body.proof, challenge, (a, k) => chain.viewAccessKey(a, k)) : { ok: false, reason: 'Missing or expired challenge' };
-      if (!proof.ok) return send(res, 401, { error: `Could not confirm your NEAR account (${proof.reason})` });
+      const proof = challenge ? await verifyProof(body.proof, challenge) : { ok: false, reason: 'Missing or expired challenge' };
+      if (!proof.ok) return send(res, 401, { error: `Could not confirm your Solana wallet (${proof.reason})` });
       const info = await plans.plan(proof.accountId);
       return send(res, 200, { account: proof.accountId, premium: info.active, premiumUntilMs: info.premiumUntilMs, pass: plans.issuePass(proof.accountId) });
     }
@@ -227,7 +227,7 @@ export async function handler(req, res) {
     const acct = p.match(/^\/api\/accounts\/([^/]{2,64})$/);
     if (acct && req.method === 'GET') {
       const id = decodeURIComponent(acct[1]).toLowerCase();
-      if (!validAccountId(id)) return send(res, 400, { error: 'Not a valid NEAR account id' });
+      if (!validAccountId(id)) return send(res, 400, { error: 'Not a valid Solana address' });
       return send(res, 200, await chain.lookupAccount(id));
     }
 
@@ -242,7 +242,7 @@ export async function handler(req, res) {
       if (ON_VERCEL && !CLOUD) return send(res, 503, { error: 'Storage is not connected on this deployment yet' });
       let raw; try { raw = JSON.parse(Buffer.from(String(req.headers['x-seal-meta'] || ''), 'base64url').toString('utf8')); } catch { return send(res, 400, { error: 'Invalid x-seal-meta header' }); }
       const meta = validateMeta(raw);
-      // Plan limits: Premium (valid pass + active on NEAR) or Free (per visitor per day).
+      // Plan limits: Premium (valid pass + active on Solana) or Free (per visitor per day).
       const passAccount = plans.readPass(req.headers['x-plan-pass']);
       const premium = passAccount ? (await plans.plan(passAccount)).active : false;
       const limits = premium ? LIMITS.premium : LIMITS.free;
@@ -262,10 +262,10 @@ export async function handler(req, res) {
       if (!premium && (await plans.useFreeLock(ip, limits.dailyLocks)) < 0) return send(res, 402, { error: `The Free plan allows ${limits.dailyLocks} locked files per day. Upgrade to Premium for unlimited files, or come back tomorrow.` });
       if (bytes.length < 16 || bytes.subarray(0, 8).toString() !== 'SEALPAP1') return send(res, 400, { error: 'Body must be a Sealed encrypted file' });
       if (sha256(bytes) !== raw.fileHash) return send(res, 400, { error: 'File hash does not match the uploaded bytes' });
-      // Named accounts (holders and viewers) must exist on NEAR testnet.
-      for (const id of [...meta.holders.filter((h) => h.own).map((h) => h.account), ...meta.viewers]) {
+      // Own wallets (holders who sign with their own wallet) must exist on devnet so they can pay the release fee.
+      for (const id of meta.holders.filter((h) => h.own).map((h) => h.account)) {
         const info = await chain.lookupAccount(id);
-        if (!info.exists) return send(res, 400, { error: `NEAR account ${id} does not exist on testnet` });
+        if (!info.exists) return send(res, 400, { error: `Solana address ${id} has no devnet SOL yet; it needs a little to sign its release` });
       }
       const sealId = store.newId(), ownerToken = store.newToken();
       const fundTxs = meta.mode === 'split' ? await chain.fundAccounts(meta.holders.filter((h) => !h.own).map((h) => h.account)) : [];
@@ -300,7 +300,7 @@ export async function handler(req, res) {
       if (action === 'log' && req.method === 'GET') return send(res, 200, { log: await chain.getLog(sealId, Number(url.searchParams.get('from') || 0), 100) });
 
       if (action === 'exam-report' && req.method === 'POST') {
-        // Owner records the SHA-256 of an exam audit or leak-trace report on NEAR.
+        // Owner records the SHA-256 of an exam audit or leak-trace report on Solana.
         const body = await readJson(req);
         if (!store.checkToken(meta, body.token)) return send(res, 403, { error: 'Owner token required' });
         if (!/^[0-9a-f]{64}$/.test(body.reportHash || '') || !['exam_audit', 'leak_report'].includes(body.kind)) return send(res, 400, { error: 'reportHash (SHA-256 hex) and kind exam_audit or leak_report are required' });
@@ -309,7 +309,7 @@ export async function handler(req, res) {
         return send(res, 201, { tx: r.txHash, explorer: chain.explorerTx(r.txHash), index: r.value });
       }
       // Owner cancels: key material is destroyed (escrowed key, wrap key, received pieces), so the file
-      // can never be opened, and the cancellation is recorded on NEAR.
+      // can never be opened, and the cancellation is recorded on Solana.
       if (action === 'cancel' && req.method === 'POST') {
         const body = await readJson(req);
         if (!store.checkToken(meta, body.token)) return send(res, 403, { error: 'Only the owner can cancel this file' });
@@ -331,10 +331,10 @@ export async function handler(req, res) {
         if (await limited(`open|${sealId}|${ip}`, 20, 60_000)) return send(res, 429, { error: 'Too many open attempts' });
         let viewer = null;
         if (meta.viewers?.length) {
-          // Allow-listed seal: the viewer proves their NEAR account with a wallet-signed, one-time challenge.
+          // Allow-listed seal: the viewer proves their Solana wallet with a wallet-signed, one-time challenge.
           const challenge = await challenges.take(String(body.proof?.nonce || ''), sealId);
-          const proof = challenge ? await verifyProof(body.proof, challenge, (a, k) => chain.viewAccessKey(a, k)) : { ok: false, reason: 'Missing or expired challenge' };
-          if (!proof.ok) return send(res, 401, { status: 'unverified', error: `Prove your NEAR account to open this file (${proof.reason})` });
+          const proof = challenge ? await verifyProof(body.proof, challenge) : { ok: false, reason: 'Missing or expired challenge' };
+          if (!proof.ok) return send(res, 401, { status: 'unverified', error: `Sign with your Solana wallet to open this file (${proof.reason})` });
           viewer = proof.accountId;
           if (!meta.viewers.includes(viewer)) {
             const alert = await alerts.createAlert({ sealId, kind: 'not_allowed', ip, userAgent: ua, gps: body.gps, account: viewer });
@@ -353,7 +353,7 @@ export async function handler(req, res) {
         if (meta.mode === 'single') {
           const key = openBox(escrow, meta.escrowedKey).toString('base64url');
           if (meta.viewOnce) {
-            // First successful opening of a view-once message: destroy the key and record it on NEAR.
+            // First successful opening of a view-once message: destroy the key and record it on Solana.
             const at = new Date().toISOString();
             await store.updateMeta(sealId, (x) => { x.viewed = { at }; x.escrowedKey = null; });
             const v = await chain.recordAlert(sealId, sha256(`viewed:${sealId}:${at}`), 'viewed_once').catch(() => null);
@@ -370,7 +370,7 @@ export async function handler(req, res) {
         const onChain = await chain.getSeal(sealId);
         const i = onChain.holders.indexOf(body.account);
         if (i < 0) return send(res, 403, { error: 'Not a holder of this seal' });
-        if (!onChain.released.includes(body.account)) return send(res, 409, { error: 'Release your part on NEAR first; the contract has not recorded it yet' });
+        if (!onChain.released.includes(body.account)) return send(res, 409, { error: 'Release your part on Solana first; the program has not recorded it yet' });
         if (sha256(Buffer.from(body.part, 'utf8')) !== onChain.commitments[i]) return send(res, 400, { error: 'Part does not match the on-chain commitment' });
         // Only now, after the contract recorded this holder's release, is the part unwrapped.
         const plain = await unwrapPart(new Uint8Array(openBox(escrow, meta.escrowedWrapKey)), body.part, body.account);
@@ -419,8 +419,8 @@ export async function handler(req, res) {
     }
     return serveStatic(res, p);
   } catch (e) {
-    if (/NotEnoughBalance|Not enough balance/i.test(`${e.name} ${e.message}`)) return send(res, 503, { error: 'The release service account is out of testnet NEAR. The operator needs to top it up before new seals can be created.' });
-    if (/responding slowly|timeout|fetch failed/i.test(e.message)) return send(res, 503, { error: 'NEAR testnet is responding slowly. Please wait a moment and tap again.' });
+    if (/insufficient lamports|insufficient funds|no record of a prior credit/i.test(`${e.name} ${e.message}`)) return send(res, 503, { error: 'The release service account is out of devnet SOL. The operator needs to top it up before new seals can be created.' });
+    if (/responding slowly|timeout|fetch failed/i.test(e.message)) return send(res, 503, { error: 'Solana devnet is responding slowly. Please wait a moment and tap again.' });
     send(res, e.code === 413 ? 413 : 400, { error: e.message });
   }
 }
@@ -430,6 +430,6 @@ if (!ON_VERCEL) {
   server.requestTimeout = 300_000; server.headersTimeout = 15_000;
   server.listen(PORT, () => {
     console.log(`Sealed on http://localhost:${server.address().port}  (app at /app)`);
-    console.log(`Contract: ${chain.config.contract || 'not configured'} · operator: ${chain.config.ops || 'not configured'}`);
+    console.log(`Solana program: ${chain.config.contract || 'not configured'} · operator: ${chain.config.ops || 'not configured'}`);
   });
 }

@@ -18,3 +18,7 @@ contract-plans/build/
 
 # reference screen recordings (large, not part of the app)
 Recording *.mp4
+
+# Solana
+.keys/
+program/target/

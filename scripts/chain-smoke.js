@@ -1,47 +1,67 @@
-// Live testnet check of the core loop: create a 2-of-3 seal unlocking in ~45 s, prove an
-// early release is refused and logged, a non-holder is refused, then release 2 parts
-// after unlock and confirm is_unlocked. Spends a little testnet NEAR from the operator.
-import { Account, FailoverRpcProvider, JsonRpcProvider, KeyPair, KeyPairSigner } from 'near-api-js';
+// Live devnet check of the core loop on the deployed program:
+//   1. time lock: create a single-mode seal unlocking in ~20 s, RequestOpen early -> "early", after unlock -> "open"
+//   2. merge: create a 2-of-3 split seal, an early release is refused and logged, a non-holder is refused,
+//      a wrong commitment is refused, two holders release, RequestOpen -> "open"
+// Spends a little devnet SOL from the operator. Prints explorer links for every transaction.
+import { Connection, Keypair, Transaction } from '@solana/web3.js';
 import { createSealChain, sealChainConfig } from '../server/sealChain.js';
+import { instructions, seeds, statusFromTx } from '../lib/sealedSolana.js';
 import { splitKey, randomBytes, sha256Hex } from '../lib/sealcrypto.js';
 
-// Test scripts sign with their own operator key so they never collide with a running server's nonce.
-const chain = createSealChain({ ...sealChainConfig(), opsKey: process.env.SEAL_OPS_PRIVATE_KEY_TESTS || process.env.SEAL_OPS_PRIVATE_KEY });
-const provider = new FailoverRpcProvider(chain.config.rpcUrls.map((url) => new JsonRpcProvider({ url })));
-const implicit = (kp) => Buffer.from(kp.getPublicKey().data).toString('hex');
-const holders = [0, 1, 2].map(() => { const kp = KeyPair.fromRandom('ed25519'); return { kp, id: implicit(kp) }; });
-const outsider = KeyPair.fromRandom('ed25519');
-const parts = await splitKey(randomBytes(32), 3, 2);
-const sealId = 'smoke-' + Date.now().toString(36);
-const unlockAt = Date.now() + 45_000;
+const chain = createSealChain(sealChainConfig());
+const conn = new Connection(chain.config.rpcUrls[0], 'confirmed');
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+let failures = 0;
+const check = (label, got, want, tx) => {
+  const ok = got === want; if (!ok) failures++;
+  console.log(`${ok ? 'PASS' : 'FAIL'} ${label.padEnd(40)} ${got}${ok ? '' : ` (wanted ${want})`}${tx ? '  ' + chain.explorerTx(tx) : ''}`);
+};
 
-const step = (label, value) => console.log(`${label.padEnd(34)} ${typeof value === 'string' ? value : JSON.stringify(value)}`);
-step('funding holders + outsider', (await chain.fundAccounts([...holders.map((h) => h.id), implicit(outsider)])).length + ' transfers');
-const created = await chain.createSeal({ seal_id: sealId, file_hash: await sha256Hex(randomBytes(64)), unlock_at_ms: String(unlockAt),
-  mode: 'split', holders: holders.map((h) => h.id), commitments: parts.map((p) => p.commitment), threshold_k: 2, total_n: 3, owner: 'chain-smoke' });
-step('create_seal', chain.explorerTx(created.txHash));
-
-async function release(kp, id, part) {
-  const acct = new Account(id, provider, KeyPairSigner.fromSecretKey(kp.toString()));
-  const res = await acct.callFunctionRaw({ contractId: chain.config.contract, methodName: 'release_part',
-    args: { seal_id: sealId, part_commitment: part.commitment }, gas: 15_000_000_000_000n, deposit: 0n, waitUntil: 'EXECUTED_OPTIMISTIC' });
-  return { status: JSON.parse(Buffer.from(res.status.SuccessValue, 'base64').toString()), tx: res.transaction.hash };
+async function holderRelease(kp, sealId, commitment) {
+  const { blockhash, lastValidBlockHeight } = await conn.getLatestBlockhash('confirmed');
+  const tx = new Transaction({ feePayer: kp.publicKey, blockhash, lastValidBlockHeight }).add(instructions.releasePart(chain.config.program, kp.publicKey, sealId, commitment));
+  tx.sign(kp);
+  const sig = await conn.sendRawTransaction(tx.serialize());
+  await conn.confirmTransaction({ signature: sig, blockhash, lastValidBlockHeight }, 'confirmed');
+  return { status: statusFromTx(await conn.getTransaction(sig, { commitment: 'confirmed', maxSupportedTransactionVersion: 0 })), tx: sig };
 }
-const early = await release(holders[0].kp, holders[0].id, parts[0]);
-step('early release (expect early)', early.status);
-const outsiderTry = await release(outsider, implicit(outsider), parts[0]);
-step('non-holder (expect not_holder)', outsiderTry.status);
-step('request_open early (expect early)', (await chain.requestOpen(sealId)).value);
-step('is_unlocked before', await chain.isUnlocked(sealId));
 
-const wait = unlockAt - Date.now() + 3000;
-if (wait > 0) { step('waiting for unlock', `${Math.ceil(wait / 1000)} s`); await new Promise((r) => setTimeout(r, wait)); }
-step('holder 1 release', (await release(holders[0].kp, holders[0].id, parts[0])).status);
-step('is_unlocked after 1 of 2', await chain.isUnlocked(sealId));
-step('holder 3 release', (await release(holders[2].kp, holders[2].id, parts[2])).status);
-await new Promise((r) => setTimeout(r, 2500)); // let final state catch up
-step('is_unlocked after 2 of 2', await chain.isUnlocked(sealId));
-const log = await chain.getLog(sealId);
-step('on-chain log', log.map((e) => e.kind).join(', '));
-const ok = early.status === 'early' && outsiderTry.status === 'not_holder' && await chain.isUnlocked(sealId);
-console.log(ok ? `PASS  seal ${sealId}` : 'FAIL'); process.exit(ok ? 0 : 1);
+console.log(`Program ${chain.config.program} · operator ${chain.config.ops}`);
+console.log('Config:', await chain.getConfig());
+
+// 1. Time lock
+const timeId = 'smoke-t-' + Date.now().toString(36);
+const created = await chain.createSeal({ seal_id: timeId, file_hash: await sha256Hex(randomBytes(64)), unlock_at_ms: Date.now() + 20_000, mode: 'single', holders: [], commitments: [], threshold_k: 0, total_n: 0, owner: 'chain-smoke' });
+check('CreateSeal (time lock)', created.value, 'created', created.txHash);
+let r = await chain.requestOpen(timeId);
+check('RequestOpen before the time', r.value, 'early', r.txHash);
+await sleep(Math.max(0, (await chain.getSeal(timeId)).unlock_at_ms - Date.now()) + 3000);
+r = await chain.requestOpen(timeId);
+check('RequestOpen after the time', r.value, 'open', r.txHash);
+
+// 2. Merge (2 of 3)
+const holders = [0, 1, 2].map(() => Keypair.generate()), outsider = Keypair.generate();
+const parts = await splitKey(randomBytes(32), 3, 2);
+const mergeId = 'smoke-m-' + Date.now().toString(36);
+const fund = await chain.fundAccounts([...holders, outsider].map((k) => k.publicKey.toBase58()));
+console.log(`     funded 3 holders + 1 outsider            ${chain.explorerTx(fund[0])}`);
+const m = await chain.createSeal({ seal_id: mergeId, file_hash: await sha256Hex(randomBytes(64)), unlock_at_ms: Date.now() + 15_000, mode: 'split',
+  holders: holders.map((k) => k.publicKey.toBase58()), commitments: parts.map((p) => p.commitment), threshold_k: 2, total_n: 3, owner: 'chain-smoke' });
+check('CreateSeal (2 of 3)', m.value, 'created', m.txHash);
+let x = await holderRelease(holders[0], mergeId, parts[0].commitment);
+check('ReleasePart too early', x.status, 'early', x.tx);
+x = await holderRelease(outsider, mergeId, parts[0].commitment);
+check('ReleasePart by a non-holder', x.status, 'not_holder', x.tx);
+await sleep(Math.max(0, (await chain.getSeal(mergeId)).unlock_at_ms - Date.now()) + 3000);
+x = await holderRelease(holders[1], mergeId, parts[0].commitment);
+check('ReleasePart with a wrong commitment', x.status, 'bad_commitment', x.tx);
+r = await chain.requestOpen(mergeId);
+check('RequestOpen with 0 of 2 parts', r.value, 'awaiting_parts', r.txHash);
+for (const i of [0, 2]) { x = await holderRelease(holders[i], mergeId, parts[i].commitment); check(`ReleasePart holder ${i + 1}`, x.status, 'released', x.tx); }
+r = await chain.requestOpen(mergeId);
+check('RequestOpen with 2 of 2 parts', r.value, 'open', r.txHash);
+const seal = await chain.getSeal(mergeId);
+check('Released parts on the account', seal.released.length, 2);
+check('Log entries on the account', seal.log_count, 8);
+console.log(`\n${failures ? `${failures} FAILED` : 'All checks passed'} · seal account: ${chain.explorerAddress(seeds.seal(chain.config.program, mergeId).toBase58())}`);
+process.exit(failures ? 1 : 0);
