@@ -1,0 +1,20 @@
+import { test, expect } from '@playwright/test';
+test('explorer reads seals and activity straight from Solana', async ({ page }) => {
+  const apiCalls = [];
+  page.on('request', (r) => { const u = new URL(r.url()); if (u.pathname.startsWith('/api/')) apiCalls.push(u.pathname); });
+  const errs = []; page.on('pageerror', (e) => errs.push(e.message));
+  await page.goto('/explorer');
+  await expect(page.locator('#nSeals')).not.toHaveText('—', { timeout: 30000 });
+  await expect(page.locator('#activity li').first()).not.toHaveText(/Reading from Solana/, { timeout: 30000 });
+  await expect(page.locator('.seal-card').first()).toBeVisible({ timeout: 30000 });
+  console.log('seals stat   :', await page.locator('#nSeals').innerText());
+  console.log('premium stat :', await page.locator('#nSubs').innerText());
+  console.log('free/day     :', await page.locator('#nFree').innerText());
+  console.log('seal cards   :', await page.locator('.seal-card').count());
+  console.log('activity rows:', await page.locator('#activity li').count());
+  console.log('first rows   :', (await page.locator('#activity li p').first().innerText()).replace(/\n/g, ' '));
+  console.log('API calls    :', apiCalls.length ? apiCalls.join(', ') : 'NONE (chain only)');
+  console.log('page errors  :', errs.length ? errs.join('; ') : 'none');
+  expect(errs).toEqual([]);
+  expect(apiCalls, 'the explorer must not call the Sealed API').toEqual([]);
+});

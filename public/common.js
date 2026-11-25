@@ -12,6 +12,23 @@ export const config = () => (configP ||= api('/api/config').then((r) => r.body))
 /** Block explorer base URL from the server's configuration (the Solana explorer). */
 export const explorer = async () => (await config()).explorer;
 
+/**
+ * Where to reach Solana, for pages that read the chain themselves. It prefers the static
+ * chain.json written at deploy time, so the numbers never depend on the Sealed API being up.
+ */
+let chainP;
+export const chainConfig = () => (chainP ||= (async () => {
+  const fallback = { rpcUrls: ['https://api.devnet.solana.com'], cluster: 'devnet', explorer: 'https://explorer.solana.com' };
+  try {
+    const r = await api('/chain.json');
+    if (r.ok && r.body.program) return { ...fallback, ...r.body };
+  } catch { /* fall through to the API, then to the defaults */ }
+  try {
+    const c = await config();
+    return { ...fallback, program: c.contract, rpcUrls: c.rpcUrls?.length ? c.rpcUrls : fallback.rpcUrls, explorer: c.explorer || fallback.explorer };
+  } catch { return fallback; }
+})());
+
 export function el(tag, attrs = {}, ...children) {
   const n = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs)) {

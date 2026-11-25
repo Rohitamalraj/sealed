@@ -1,0 +1,8 @@
+{
+  "program": "GiERaEA1caXKPVfqJAh8XEHd4zQE12UhDvqiZfSQiwoZ",
+  "cluster": "devnet",
+  "rpcUrls": [
+    "https://api.devnet.solana.com"
+  ],
+  "explorer": "https://explorer.solana.com"
+}

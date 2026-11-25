@@ -1,5 +1,5 @@
-import { $, config, el, toast, utcText, istText, short, plainLog } from '/common.js';
-import { sha256Hex, readSeal } from '/assets/sealed.js';
+import { $, chainConfig, el, toast, utcText, istText, short, plainLog } from '/common.js';
+import { sha256Hex, readSeal, seeds } from '/assets/sealed.js';
 
 // Reads go straight from this browser to the Solana RPC endpoints the deployment publishes.
 const row = (k, v) => el('p', {}, el('span', { text: k }), el('b', { text: v }));
@@ -12,7 +12,10 @@ async function check() {
   if (!id) return toast('Please paste the link you were sent');
   $('check').disabled = true;
   try {
-    const { contract, rpcUrls, explorer: EXPLORER } = await config();
+    const { program: contract, rpcUrls, explorer: EXPLORER, cluster } = await chainConfig();
+    const address = seeds.seal(contract, id).toBase58();
+    $('sealAddr').textContent = address;
+    $('sealLink').href = `${EXPLORER}/address/${address}?cluster=${cluster}`;
     const seal = await readSeal(rpcUrls, contract, id);
     if (!seal) { $('verdict').className = 'verdict bad'; $('verdict').textContent = 'We could not find this file in the public record. Check the link.'; return; }
     const unlocked = Date.now() >= seal.unlock_at_ms && (seal.mode === 'single' || seal.released.length >= seal.threshold_k);
@@ -35,10 +38,18 @@ async function check() {
     $('log').replaceChildren(...log.slice().reverse().map((e) => el('li', {}, el('time', { text: `${istText(Number(e.at_ms))} · ${utcText(Number(e.at_ms))}` }),
       el('p', {}, el('span', { class: 'accent', text: plainLog(e.kind) })))));
     $('record').classList.remove('hidden'); $('logBox').classList.remove('hidden');
-    $('fields').append(el('p', {}, el('a', { href: `${EXPLORER}/address/${contract}?cluster=devnet`, target: '_blank', rel: 'noopener' }, 'See it on the public explorer →')));
+    $('fields').append(el('p', {}, el('a', { href: `${EXPLORER}/address/${contract}?cluster=${cluster}`, target: '_blank', rel: 'noopener' }, 'See it on the public explorer →')));
   } catch (e) { toast('Could not check: ' + e.message, 6000); }
   finally { $('check').disabled = false; }
 }
+// Show where this page reads from before any check runs.
+(async () => {
+  const c = await chainConfig();
+  $('programId').textContent = c.program || 'not configured';
+  $('programLink').href = `${c.explorer}/address/${c.program}?cluster=${c.cluster}`;
+  $('rpcUrl').textContent = c.rpcUrls[0];
+})();
+
 $('check').onclick = check;
 const q = new URLSearchParams(location.search).get('id');
 if (q) { $('sealId').value = q; check(); }

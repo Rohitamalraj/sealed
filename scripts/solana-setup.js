@@ -60,7 +60,10 @@ if (cmd === 'init') {
     deployTx, initTx, fundTx, pricePerMonthLamports: cfg.price_lamports_per_month, pricePerMonthSol: Number(cfg.price_lamports_per_month) / LAMPORTS_PER_SOL,
     explorer: `https://explorer.solana.com/address/${program}?cluster=devnet`, recordedAt: new Date().toISOString() };
   fs.writeFileSync('docs/SEALED-DEPLOYMENT.json', JSON.stringify(record, null, 2) + '\n');
-  console.log('Wrote docs/SEALED-DEPLOYMENT.json'); console.log(record);
+  // A static file, so the explorer and the verifier can reach Solana without asking the API.
+  fs.writeFileSync('public/chain.json', JSON.stringify({ program, cluster: 'devnet', rpcUrls: String(process.env.SOLANA_RPC_URLS || '').split(',').map((u) => u.trim()).filter(Boolean), explorer: 'https://explorer.solana.com' }, null, 2) + '
+');
+  console.log('Wrote docs/SEALED-DEPLOYMENT.json and public/chain.json'); console.log(record);
 } else if (cmd === 'free') {
   const tx = await send(instructions.setFreeDailyLocks(program, owner.publicKey, Number(arg)));
   console.log(`Free daily locks set to ${arg} (enforced on-chain): ${tx}`);

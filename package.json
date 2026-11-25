@@ -21,7 +21,8 @@
     "program:deploy": "solana program deploy program/target/deploy/sealed_solana.so --program-id program/target/deploy/sealed_solana-keypair.json --url devnet",
     "solana:operator": "node scripts/solana-setup.js operator",
     "solana:init": "node --env-file-if-exists=.env scripts/solana-setup.js init",
-    "solana:price": "node --env-file-if-exists=.env scripts/solana-setup.js price"
+    "solana:price": "node --env-file-if-exists=.env scripts/solana-setup.js price",
+    "test:chain-ui": "node scripts/browser-tests.js --config playwright.chain.config.js"
   },
   "engines": {
     "node": ">=22"

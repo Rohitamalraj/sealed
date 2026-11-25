@@ -886,3 +886,18 @@ h1, .lp-h2, .lp-display-2 { text-wrap: balance; }
 .brand { align-items: center; }
 .brand-logo { width: 34px; height: 34px; flex-shrink: 0; margin-right: -2px; }
 .sidebar .brand-logo { width: 38px; height: 38px; }
+
+/* Seal explorer and the "read from the chain" panel */
+.chain-only { border-left: 3px solid var(--accent, #e8590c); }
+.chain-src { display: grid; gap: 10px; margin: 10px 0 6px; }
+.chain-src div { display: flex; gap: 10px; flex-wrap: wrap; align-items: baseline; }
+.chain-src dt { min-width: 110px; font-size: 13px; color: #6b6762; text-transform: uppercase; letter-spacing: .04em; }
+.chain-src dd { margin: 0; font-size: 14px; word-break: break-all; }
+.seal-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+.seal-grid .seal-card h3 { margin: 0 0 4px; font-size: 17px; overflow-wrap: anywhere; }
+.seal-facts { display: grid; gap: 4px; margin: 10px 0; }
+.seal-facts div { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; }
+.seal-facts dt { color: #6b6762; }
+.seal-facts dd { margin: 0; text-align: right; }
+.accent.bad { color: #b42318; }
+@media (max-width: 480px) { .chain-src dt { min-width: 0; } }

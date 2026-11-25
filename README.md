@@ -35,6 +35,27 @@ Contracts, quarterly results, tender bids, government orders, wills and exam pap
 5. **Private live chat.** A two-person, end-to-end encrypted chat. You can send files, voice notes, view-once messages and messages sealed until a time.
 6. **Premium in SOL.** The `Subscribe` instruction moves `price × months` SOL to the program's config account and extends a per-wallet plan account.
 
+## Check it without trusting us
+
+Two pages talk to Solana directly and never call the Sealed API. Their browser tests fail if they do.
+
+| Page | What it shows |
+|---|---|
+| `/explorer` | Every seal the program holds and every recent transaction, including the refused ones, in plain English. Read with `getProgramAccounts` and `getSignaturesForAddress`. |
+| `/verify` | Paste a link: the seal's own account on Solana answers whether the file is real, whether it can be opened yet, and how many attempts were refused. It also names the exact account and node it read, so anyone can repeat the check. |
+
+A receiver does not have to take the app's word for anything: the "Check this yourself on Solana" button on the open page leads to the verifier.
+
+## Plans and payments
+
+Free is 5 locked files a day; Premium is unlimited. Premium can be paid two ways, and the plan is recorded in a per-wallet account on Solana either way:
+
+- **In SOL** (0.1 per month), with the `Subscribe` instruction.
+- **In USDC** (1 per month on devnet), with `SubscribeWithToken`, which transfers the token by CPI to the SPL Token program.
+- **By QR, from a phone.** `/api/pay/premium` implements the [Solana Pay](https://docs.solanapay.com/spec) transaction-request spec: the wallet asks for the purchase, Sealed returns an unsigned transaction, and the wallet signs it. The service never signs for the buyer.
+
+The Free daily limit is enforced by the program, not the service, for anyone who identifies a wallet: `CreateSeal` carries that wallet's plan and quota accounts, and the program refuses the lock that goes past the limit.
+
 ## Why Solana
 
 | Solana feature | How Sealed uses it |
@@ -64,6 +85,9 @@ A native Rust program (`solana-program` 2.x + Borsh, no framework): [`program/`]
 | 6 | `Subscribe { months }` | buyer | Pays `price × months` SOL to the config PDA and extends the buyer's plan PDA |
 | 7 | `SetPrice { price_lamports_per_month }` | owner | Changes the Premium price |
 | 8 | `Withdraw { lamports }` | owner | Withdraws Premium payments, always keeping the config account rent-exempt |
+| 9 | `SetFreeDailyLocks { free_daily_locks }` | owner | How many Free locks a wallet gets per day, enforced by the program |
+| 10 | `SetTokenPayment { mint, treasury, price_per_month }` | owner | Turns on paying Premium in an SPL token such as USDC |
+| 11 | `SubscribeWithToken { months }` | buyer | Pays Premium in that token, by CPI to the SPL Token program, and extends the plan |
 
 ### Accounts
 
@@ -72,6 +96,7 @@ A native Rust program (`solana-program` 2.x + Borsh, no framework): [`program/`]
 | Config | `["config"]` | owner, operators, seal count, Premium price, number of subscriptions |
 | Seal | `["seal", sha256(seal_id)]` | file hash, unlock time, mode, K and N, holders, part commitments, released holders, log count, the latest 16 log entries |
 | Plan | `["plan", wallet]` | Premium end time, months bought |
+| Quota | `["quota", wallet]` | The day and how many Free locks that wallet has used, so the program can enforce the limit |
 
 The seal account keeps the latest 16 log entries so pages can show them in one read. The full history is the seal account's transaction list (`getSignaturesForAddress`), where every attempt is a transaction with an `EVENT_JSON` log line.
 
@@ -93,6 +118,8 @@ The seal account keeps the latest 16 log entries so pages can show them in one r
 - **Rust:** `solana-program` (entrypoint, account info, PDAs, `invoke` / `invoke_signed` CPI to the system program, `Clock` and `Rent` sysvars, `set_return_data`, `msg!`), `borsh`.
 - **JavaScript:** `@solana/web3.js` (`Connection`, `Transaction`, `TransactionInstruction`, `PublicKey.findProgramAddressSync`, `Keypair`, `SystemProgram`, `sendAndConfirmTransaction`, `getSignaturesForAddress`, return data), `@noble/hashes` (SHA-256 for PDA seeds in the browser).
 - **Wallets:** injected Solana providers (`window.phantom.solana`, `window.solflare`, `window.backpack`) for `connect`, `signTransaction` and `signMessage`.
+- **Solana Pay:** the transaction-request spec, served from `/api/pay/premium`, so a phone wallet can buy Premium by scanning a QR code.
+- **SPL Token:** `TransferChecked` built by hand and invoked by CPI, plus associated-token-account derivation and idempotent creation, with no extra crate.
 
 ## Run it
 
@@ -139,13 +166,16 @@ To deploy your own copy to Vercel, connect Vercel Blob and Upstash Redis, then s
 |---|---|---|
 | Program rules | `npm run program:test` | Early release refused and logged, non-holder, wrong commitment, duplicate, K-of-N unlock, time-only mode, bad threshold, past unlock, invalid id, log ring, account size, plan extension |
 | JavaScript | `npm test` | Encryption container, Shamir split and rebuild, Borsh instruction layout, account decoding, PDA seeds, wallet-signature proofs, plans, chat, alerts, KV |
-| Live devnet | `npm run test:chain` | 13 checks against the deployed program, each with an explorer link |
+| Live devnet | `npm run test:chain` | 16 checks against the deployed program, each with an explorer link |
+| Chain-only pages | `npm run test:chain-ui` | Proves the explorer and the verifier answer from Solana: the tests fail if either page calls the Sealed API |
+| Live browser flow | `npm run test:e2e` | The whole journey in a real browser, including proof that the server cannot rebuild a split key |
 
 ## Security and limits
 
-- **Enforced on-chain:** the unlock time (the validator clock), holder identity (signer checks), each part's SHA-256 commitment, K of N, the public log of attempts, and Premium payments.
-- **Trusted, off-chain:** the release service stores ciphertext and keeps the file key (time-only mode) or the part-wrapping key (split mode) in escrow. It hands key material out only after the program answers `open`, but a dishonest operator could decrypt early. Every official attempt is still public on Solana. **Sealed is not trustless.**
-- **Roadmap to remove that trust:** holders combine parts in their own browsers so the server never sees them; time-only keys encrypted to a future drand round (timelock encryption); multiple independent operators.
+- **Enforced on-chain:** the unlock time (the validator clock), holder identity (signer checks), each part's SHA-256 commitment, K of N, the public log of attempts, the Free plan's daily limit, and Premium payments.
+- **Split mode is end-to-end.** The key that unwraps the holders' parts never reaches the server. It travels only in the receiver link's fragment, which browsers never send in a request. Holders post their parts still encrypted, the server stores them exactly as received, and the receiver's browser unwraps and combines them. **For a split seal the service does not hold enough to open the file**, and `npm run test:e2e` asserts that the stored parts cannot be combined.
+- **Time-only mode is still trusted.** For a seal that opens on time with no key holders, the service escrows the file key and releases it once the program answers `open`. A dishonest operator could decrypt such a file early. Every official attempt is still public on Solana. **Sealed is not trustless.**
+- **Roadmap to remove the rest:** time-only keys encrypted to a future drand round (timelock encryption), and several independent operators holding shares of the escrow.
 - **What is public.** A seal's address is derived from its ID, and the label you give the file is stored on-chain (`owner_label`, up to 120 characters), so don't put secrets in it. The contents and the keys never go on-chain.
 - `Initialize` can be called once. Run `npm run solana:init` right after deploying.
 
@@ -161,7 +191,8 @@ server/                 release service (Node, no framework)
   sealChain.js          Solana client for the operator
   walletAuth.js         one-time challenges and ed25519 wallet signature checks
 client/                 browser bundles (holder signing, wallet)
-public/                 pages: landing, lock, open, holder, verify, proof, chat, plans
+public/                 pages: landing, lock, open, holder, verify, explorer, proof, chat, plans
+public/chain.json       program id and RPC, written at deploy time, so chain-only pages need no API
 scripts/                solana-setup.js, chain-smoke.js, build, browser tests, renders
 docs/                   diagrams, brand, deployment record
 tests/                  node:test unit tests
