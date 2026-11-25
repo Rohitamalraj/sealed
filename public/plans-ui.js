@@ -7,15 +7,38 @@ export const planPass = () => { try { return localStorage.getItem(PASS) || ''; }
 let walletMod; const wallet = async () => (walletMod ||= await import('/assets/wallet.js'));
 const sol = (lamports) => (lamports ? (Number(BigInt(lamports) / 10n ** 5n) / 10000).toString() : '—');
 
+/**
+ * Solana Pay transaction request: the QR points at our endpoint, the wallet fetches the
+ * purchase from it and the person approves it in their own wallet.
+ */
+async function renderPayQr({ payUrl, token, contract }) {
+  if (!contract || !payUrl) return void $('payQrBox').classList.add('hidden');
+  $('payQrBox').classList.remove('hidden');
+  $('payUsdcLabel').classList.toggle('hidden', !token);
+  const months = Number($('planMonths').value) || 1;
+  const pick = document.querySelector('input[name=payWith]:checked')?.value || 'sol';
+  const target = `${payUrl}?months=${months}${pick === 'usdc' ? '&token=usdc' : ''}`;
+  const { qrSvg } = await import('/assets/sealed.js');
+  $('payQr').innerHTML = qrSvg(`solana:${encodeURIComponent(target)}`, 4);
+  $('payUrlText').textContent = target;
+  const price = pick === 'usdc' && token ? `${Number(token.pricePerMonth) / 10 ** token.decimals} ${token.symbol}` : null;
+  $('payQrNote').textContent = (price ? `${price} per month. ` : '')
+    + 'Scan with a Solana wallet app. Your wallet asks Sealed for the purchase, and you approve it there. Sealed never signs for you.'
+    + (/^https?:\/\/(localhost|127\.)/.test(target) ? ' This address only works on this computer; on a hosted copy the QR works from any phone.' : '');
+}
+for (const input of document.querySelectorAll('input[name=payWith]')) input.onchange = () => void refresh();
+$('planMonths').addEventListener('change', () => void refresh());
+
 async function refresh() {
   const r = await api('/api/plan', { headers: { 'x-plan-pass': planPass() } });
   if (!r.ok) return;
-  const { limits, pricePerMonthLamports, premium, premiumUntilMs, account, contract } = r.body;
+  const { limits, pricePerMonthLamports, premium, premiumUntilMs, account, contract, token, payUrl } = r.body;
   $('freeList').replaceChildren(...[`${limits.free.dailyLocks} locked files per day`, `Files up to ${limits.free.maxFileMb} MB`, `Up to ${limits.free.maxPeople} trusted people`, 'Live chat, secret links, alerts, proof page'].map((t) => el('li', { text: t })));
   $('premiumList').replaceChildren(...['Unlimited locked files', `Files up to ${limits.premium.maxFileMb} MB`, 'Up to 20 trusted people', 'Everything in Free'].map((t) => el('li', { text: t })));
   $('planPrice').textContent = `${sol(pricePerMonthLamports)} SOL / month`;
   $('planStatus').replaceChildren(premium ? el('b', { text: `Premium is active for ${account} until ${istText(premiumUntilMs)}.` }) : document.createTextNode(account ? `${account} is on the Free plan.` : 'You are on the Free plan.'));
   $('planBuy').disabled = !contract; $('planProve').disabled = !contract;
+  await renderPayQr({ payUrl, token, contract });
   if (!contract) $('planNote').textContent = 'Premium is not set up on this server.';
   return r.body;
 }

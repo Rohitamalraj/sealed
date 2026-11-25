@@ -168,6 +168,16 @@
         <p class="field-note" id="planNote">Upgrading asks your Solana wallet to send the payment to the Sealed program on Solana. Then confirm once with your wallet so this browser knows it is you.</p>
         <p id="planResult"></p>
       </section>
+      <section class="card" id="payQrBox">
+        <h2>Or pay from your phone</h2>
+        <p class="muted" id="payQrNote">Scan with a Solana wallet app. Your wallet asks Sealed for the purchase, and you approve it there. Sealed never signs for you.</p>
+        <div class="row pay-options">
+          <label><input type="radio" name="payWith" value="sol" checked> Pay in SOL</label>
+          <label id="payUsdcLabel" class="hidden"><input type="radio" name="payWith" value="usdc"> Pay in USDC</label>
+        </div>
+        <div class="qr-wrap"><div class="qr-box" id="payQr"></div></div>
+        <p class="field-note mono" id="payUrlText"></p>
+      </section>
     </section>
 
     <footer class="app-footer"><span>Sealed</span><a href="/verify">Check a locked file</a><span>Test network · not legal advice</span></footer>
