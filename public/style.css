@@ -543,7 +543,9 @@ button.danger { color: var(--bad); border-color: #f1c4bf; }
 .key-card .mono { color: var(--muted); letter-spacing: .1em; }
 .key-card b { font-size: 2rem; font-weight: 400; letter-spacing: -.03em; line-height: 1.1; }
 .q-dots { display: flex; gap: 8px; margin-top: 18px; }
-.q-dot { min-height: 0; width: 10px; height: 6px; padding: 0; border-radius: 0; background: #d5d2cd; transition: width .3s; }
+/* The bar is 6px tall, but the tap area around it is 24px so it can be hit on a phone. */
+.q-dot { min-height: 0; width: 10px; height: 6px; padding: 0; border-radius: 0; background: #d5d2cd; transition: width .3s; position: relative; }
+.q-dot::after { content: ''; position: absolute; left: -7px; right: -7px; top: -9px; bottom: -9px; }
 .q-dot.on, .q-dot.on:hover:not(:disabled) { width: 36px; background: var(--ink); }
 
 /* use cases marquee */
