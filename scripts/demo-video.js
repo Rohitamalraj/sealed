@@ -11,7 +11,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 
-const BASE = process.env.DEMO_BASE_URL || 'https://sealedfiles.vercel.app';
+const BASE = process.env.DEMO_BASE_URL || 'https://sealed-solana.vercel.app';
+// Shown on the closing card. Set DEMO_REPO once the public repository exists.
+const REPO = process.env.DEMO_REPO || '';
 const OUT = path.resolve(process.argv[2] || 'demo');
 const FFMPEG = process.env.FFMPEG_PATH;
 if (!FFMPEG) throw new Error('Set FFMPEG_PATH to an ffmpeg build with libx264 and aac');
@@ -480,7 +482,7 @@ await page.evaluate(() => {
   const d = document.createElement('div');
   d.style.cssText = 'position:fixed;inset:0;z-index:2147483645;background:#111;color:#fff;display:grid;place-items:center;text-align:center;font-family:system-ui';
   d.innerHTML = '<div><img src="/logo.svg" alt="" style="width:130px;height:130px"><div style="font:400 64px system-ui;letter-spacing:-2px;margin-top:10px">Sealed</div>'
-    + '<div style="font:18px ui-monospace,monospace;color:#bbb;margin-top:12px">sealedfiles.vercel.app</div><div style="font:18px ui-monospace,monospace;color:#bbb;margin-top:6px">github.com/Lakshmikanth-3/Sealed</div>'
+    + `<div style="font:18px ui-monospace,monospace;color:#bbb;margin-top:12px">${BASE.replace(/^https?:\/\//, '')}</div>${REPO ? `<div style="font:18px ui-monospace,monospace;color:#bbb;margin-top:6px">${REPO}</div>` : ''}`
     + '<div style="font:16px system-ui;color:#999;margin-top:24px">Every step in this video was a real transaction on Solana devnet.</div></div>';
   document.body.append(d);
 });

@@ -7,7 +7,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 
-const BASE = process.argv[2] || 'https://sealedfiles.vercel.app';
+const BASE = process.argv[2] || process.env.DEMO_BASE_URL || 'https://sealed-solana.vercel.app';
 const FFMPEG = process.env.FFMPEG_PATH;
 if (!FFMPEG) throw new Error('Set FFMPEG_PATH');
 const out = path.resolve('docs/brand'), tmp = path.resolve('.gif-tmp');
