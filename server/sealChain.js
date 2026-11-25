@@ -2,7 +2,7 @@
 // seals, logs open attempts and alert hashes, and funds app-created holder keys so they can
 // sign their own release. Reads use "confirmed" state. Nothing here handles file content or key parts.
 import { Connection, Keypair, LAMPORTS_PER_SOL, PublicKey, SystemProgram, Transaction } from '@solana/web3.js';
-import { decodeConfig, decodePlan, decodeSeal, instructions, isPubkey, seeds, sendAndConfirm, statusFromTx } from '../lib/sealedSolana.js';
+import { associatedTokenAddress, createAssociatedTokenAccount, decodeConfig, decodePlan, decodeSeal, instructions, isPubkey, seeds, sendAndConfirm, statusFromTx } from '../lib/sealedSolana.js';
 
 const COMMITMENT = 'confirmed';
 
@@ -40,6 +40,7 @@ export function createSealChain(config = sealChainConfig()) {
     throw last;
   }
   const account = (address) => rpc((c) => c.getAccountInfo(new PublicKey(address), COMMITMENT));
+  const account_ = account;
 
   // One write at a time keeps the operator's transactions in order; each has a deadline.
   let queue = Promise.resolve();
@@ -106,10 +107,29 @@ export function createSealChain(config = sealChainConfig()) {
     /** Same argument names as the NEAR version, so the server code barely changes. */
     createSeal: (a) => send(instructions.createSeal(config.program, config.opsKeypair.publicKey, {
       sealId: a.seal_id, ownerLabel: a.owner, fileHash: a.file_hash, unlockAtMs: Number(a.unlock_at_ms), mode: a.mode,
-      k: a.threshold_k, n: a.total_n, holders: a.holders, commitments: a.commitments })).then((r) => ({ txHash: r.txHash, value: r.status })),
+      k: a.threshold_k, n: a.total_n, holders: a.holders, commitments: a.commitments, ownerWallet: a.owner_wallet || null })).then((r) => ({ txHash: r.txHash, value: r.status })),
     requestOpen: (sealId) => send(instructions.requestOpen(config.program, config.opsKeypair.publicKey, sealId)).then((r) => ({ txHash: r.txHash, value: r.status })),
     recordAlert: (sealId, alertHash, kind) => send(instructions.recordAlert(config.program, config.opsKeypair.publicKey, sealId, alertHash, kind))
       .then((r) => ({ txHash: r.txHash, value: r.event?.index ?? null })),
+    /**
+     * Build the Premium purchase transaction for a buyer's wallet to sign. Used by the
+     * Solana Pay transaction-request endpoint, so a phone wallet can pay by scanning a QR.
+     * Nothing here is signed by the service: the buyer is the only signer.
+     */
+    async buildSubscribeTx({ account, months, token = false }) {
+      if (!config.program) throw new Error('SEAL_PROGRAM_ID is not configured');
+      const buyer = new PublicKey(account);
+      const cfg = decodeConfig((await account_(seeds.config(config.program))).data);
+      const ixs = [];
+      if (token) {
+        if (!cfg.token_mint || !cfg.token_treasury) throw new Error('Token payment is not configured for this deployment');
+        ixs.push(createAssociatedTokenAccount(buyer, buyer, cfg.token_mint)); // idempotent: fine if it already exists
+        ixs.push(instructions.subscribeWithToken(config.program, buyer, months, { from: associatedTokenAddress(buyer, cfg.token_mint), treasury: cfg.token_treasury, mint: cfg.token_mint }));
+      } else ixs.push(instructions.subscribe(config.program, buyer, months));
+      const { blockhash } = await rpc((c) => c.getLatestBlockhash(COMMITMENT));
+      const tx = new Transaction({ feePayer: buyer, recentBlockhash: blockhash }).add(...ixs);
+      return tx.serialize({ requireAllSignatures: false, verifySignatures: false }).toString('base64');
+    },
     /** Give app-created holder keys enough SOL to pay for their own release transaction. */
     async fundAccounts(addresses, lamports = config.holderFundingLamports) {
       requireWrite();

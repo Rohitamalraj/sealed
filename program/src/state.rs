@@ -15,6 +15,7 @@ pub const MAX_LABEL: usize = 128;
 pub const CONFIG_SEED: &[u8] = b"config";
 pub const SEAL_SEED: &[u8] = b"seal";
 pub const PLAN_SEED: &[u8] = b"plan";
+pub const QUOTA_SEED: &[u8] = b"quota";
 pub const MONTH_MS: i64 = 30 * 24 * 3600 * 1000;
 
 #[derive(BorshSerialize, BorshDeserialize, Clone, Debug, PartialEq)]
@@ -25,10 +26,38 @@ pub struct Config {
     pub price_lamports_per_month: u64,
     pub subscriptions: u64,
     pub bump: u8,
+    /// Free locks per day, enforced on-chain for wallet-identified owners. 0 = not enforced here.
+    pub free_daily_locks: u16,
+    /// Optional SPL token payment route (for example devnet USDC) for Premium.
+    pub token_mint: Option<Pubkey>,
+    pub token_treasury: Option<Pubkey>,
+    pub token_price_per_month: u64,
 }
 impl Config {
-    pub const SPACE: usize = 32 + 4 + MAX_OPERATORS * 32 + 8 + 8 + 8 + 1;
+    /// Allocated once at Initialize, with room for the optional token fields added later.
+    pub const SPACE: usize = 32 + 4 + MAX_OPERATORS * 32 + 8 + 8 + 8 + 1 + 2 + 33 + 33 + 8;
     pub fn is_operator(&self, key: &Pubkey) -> bool { self.operators.contains(key) }
+}
+
+/// Per-wallet daily counter for the Free plan, enforced by the program.
+#[derive(BorshSerialize, BorshDeserialize, Clone, Debug, PartialEq, Default)]
+pub struct Quota {
+    pub wallet: Pubkey,
+    /// Whole days since the Unix epoch, so a new day resets the count.
+    pub day: i64,
+    pub used: u16,
+    pub bump: u8,
+}
+impl Quota {
+    pub const SPACE: usize = 32 + 8 + 2 + 1;
+    /// Count one lock for `wallet` today. Err when the free allowance is already used up.
+    pub fn charge(&mut self, now_ms: i64, limit: u16) -> Result<u16, &'static str> {
+        let today = now_ms.div_euclid(86_400_000);
+        if self.day != today { self.day = today; self.used = 0; }
+        if self.used >= limit { return Err("Free daily lock limit reached"); }
+        self.used += 1;
+        Ok(limit - self.used)
+    }
 }
 
 #[derive(BorshSerialize, BorshDeserialize, Clone, Debug, PartialEq)]
@@ -277,6 +306,24 @@ mod tests {
         for i in 0..20u8 { release_part(&mut s, key(i), c(i), 10_000); }
         for _ in 0..40 { s.log(1, &"k".repeat(MAX_KIND + 10), key(1), c(1)); }
         assert!(borsh::to_vec(&s).unwrap().len() <= Seal::space(20));
+    }
+
+    #[test]
+    fn free_quota_counts_per_day_and_resets() {
+        let mut q = Quota::default();
+        const DAY: i64 = 86_400_000;
+        assert_eq!(q.charge(DAY * 10, 2), Ok(1));
+        assert_eq!(q.charge(DAY * 10 + 500, 2), Ok(0));
+        assert_eq!(q.charge(DAY * 10 + 900, 2), Err("Free daily lock limit reached"));
+        assert_eq!(q.charge(DAY * 11, 2), Ok(1), "a new day starts fresh");
+        assert_eq!(q.used, 1);
+    }
+
+    #[test]
+    fn config_with_token_fields_fits_its_space() {
+        let cfg = Config { owner: key(1), operators: vec![key(2); MAX_OPERATORS], seal_count: 9, price_lamports_per_month: 1,
+            subscriptions: 2, bump: 255, free_daily_locks: 5, token_mint: Some(key(3)), token_treasury: Some(key(4)), token_price_per_month: 7 };
+        assert!(borsh::to_vec(&cfg).unwrap().len() <= Config::SPACE);
     }
 
     #[test]

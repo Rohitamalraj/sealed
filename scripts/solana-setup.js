@@ -3,13 +3,15 @@
 //   node scripts/solana-setup.js init            Initialize the program (owner = your Solana CLI wallet), register the
 //                                                operator, set the Premium price, fund the operator, write docs/SEALED-DEPLOYMENT.json
 //   node scripts/solana-setup.js price 0.1       change the Premium price (SOL per month)
+//   node scripts/solana-setup.js free 5          free locks per day, enforced by the program itself
+//   node scripts/solana-setup.js token <mint> 1  accept an SPL token (for example devnet USDC) at 1 per month
 // Needs SEAL_PROGRAM_ID and SOLANA_RPC_URLS in .env. The owner key is read from SOLANA_OWNER_KEYPAIR
 // (default: ~/.config/solana/id.json, the Solana CLI wallet that deployed the program).
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { Connection, Keypair, LAMPORTS_PER_SOL, PublicKey, SystemProgram, Transaction } from '@solana/web3.js';
-import { instructions, seeds, decodeConfig, sendAndConfirm } from '../lib/sealedSolana.js';
+import { instructions, seeds, decodeConfig, sendAndConfirm, associatedTokenAddress, createAssociatedTokenAccount } from '../lib/sealedSolana.js';
 
 const [cmd, arg] = process.argv.slice(2);
 const readKey = (file) => Keypair.fromSecretKey(Uint8Array.from(JSON.parse(fs.readFileSync(file, 'utf8'))));
@@ -59,6 +61,22 @@ if (cmd === 'init') {
     explorer: `https://explorer.solana.com/address/${program}?cluster=devnet`, recordedAt: new Date().toISOString() };
   fs.writeFileSync('docs/SEALED-DEPLOYMENT.json', JSON.stringify(record, null, 2) + '\n');
   console.log('Wrote docs/SEALED-DEPLOYMENT.json'); console.log(record);
+} else if (cmd === 'free') {
+  const tx = await send(instructions.setFreeDailyLocks(program, owner.publicKey, Number(arg)));
+  console.log(`Free daily locks set to ${arg} (enforced on-chain): ${tx}`);
+} else if (cmd === 'token') {
+  const [, , , mint, perMonth] = process.argv;
+  const conn2 = conn;
+  const info = await conn2.getAccountInfo(new PublicKey(mint));
+  if (!info) throw new Error(`Mint ${mint} does not exist on devnet`);
+  const decimals = info.data[44];
+  const treasury = associatedTokenAddress(owner.publicKey, mint);
+  const ixs = [createAssociatedTokenAccount(owner.publicKey, owner.publicKey, mint),
+    instructions.setTokenPayment(program, owner.publicKey, { mint, treasury: treasury.toBase58(), pricePerMonth: Math.round(Number(perMonth) * 10 ** decimals) })];
+  const tx = await send(...ixs);
+  console.log(`Token payment on: ${perMonth} per month of mint ${mint} (${decimals} decimals)`);
+  console.log(`Treasury token account: ${treasury.toBase58()}`);
+  console.log(`Transaction: ${tx}`);
 } else if (cmd === 'price') {
   const tx = await send(instructions.setPrice(program, owner.publicKey, Math.round(Number(arg) * LAMPORTS_PER_SOL)));
   console.log(`Price set to ${arg} SOL / month: ${tx}`);

@@ -5,7 +5,7 @@
 // Spends a little devnet SOL from the operator. Prints explorer links for every transaction.
 import { Connection, Keypair, Transaction } from '@solana/web3.js';
 import { createSealChain, sealChainConfig } from '../server/sealChain.js';
-import { instructions, seeds, sendAndConfirm, statusFromTx } from '../lib/sealedSolana.js';
+import { decodeQuota, instructions, seeds, sendAndConfirm, statusFromTx } from '../lib/sealedSolana.js';
 import { splitKey, randomBytes, sha256Hex } from '../lib/sealcrypto.js';
 
 const chain = createSealChain(sealChainConfig());
@@ -59,6 +59,19 @@ check('RequestOpen with 0 of 2 parts', r.value, 'awaiting_parts', r.txHash);
 for (const i of [0, 2]) { x = await holderRelease(holders[i], mergeId, parts[i].commitment); check(`ReleasePart holder ${i + 1}`, x.status, 'released', x.tx); }
 r = await chain.requestOpen(mergeId);
 check('RequestOpen with 2 of 2 parts', r.value, 'open', r.txHash);
+// 3. The Free plan limit is counted by the program itself, in a per-wallet quota account.
+const freshWallet = Keypair.generate().publicKey.toBase58();
+const quotaId = 'smoke-q-' + Date.now().toString(36);
+const q = await chain.createSeal({ seal_id: quotaId, file_hash: await sha256Hex(randomBytes(64)), unlock_at_ms: Date.now() + 90_000, mode: 'single',
+  holders: [], commitments: [], threshold_k: 0, total_n: 0, owner: 'chain-smoke', owner_wallet: freshWallet });
+check('CreateSeal counted against a wallet', q.value, 'created', q.txHash);
+const quotaInfo = await conn.getAccountInfo(seeds.quota(chain.config.program, freshWallet), 'confirmed');
+check('Free quota recorded on-chain', quotaInfo ? decodeQuota(quotaInfo.data).used : 0, 1);
+
+// 4. Solana Pay: the transaction a phone wallet would be asked to sign.
+const payTx = await chain.buildSubscribeTx({ account: freshWallet, months: 1 });
+check('Solana Pay builds a Premium purchase', typeof payTx === 'string' && payTx.length > 100, true);
+
 const seal = await chain.getSeal(mergeId);
 check('Released parts on the account', seal.released.length, 2);
 check('Log entries on the account', seal.log_count, 8);

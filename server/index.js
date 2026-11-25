@@ -44,6 +44,13 @@ const BLOB_HOSTS = 'https://vercel.com https://*.blob.vercel-storage.com'; // br
 const RPC_HOSTS = chain.config.rpcUrls.flatMap((u) => [new URL(u).origin, new URL(u).origin.replace(/^https:/, 'wss:')]).join(' ');
 const CSP = `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; connect-src 'self' ${RPC_HOSTS} ${WALLET_HOSTS} ${BLOB_HOSTS}; font-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'`;
 
+/** This deployment's public address, used for links a wallet or phone must reach. */
+function origin(req) {
+  if (process.env.PUBLIC_ORIGIN) return process.env.PUBLIC_ORIGIN.replace(/\/+$/, '');
+  const proto = process.env.TRUST_PROXY && req.headers['x-forwarded-proto'] === 'https' ? 'https' : 'http';
+  return `${proto}://${req.headers.host}`;
+}
+
 function send(res, code, body, type = 'application/json', extra = {}) {
   res.writeHead(code, { 'content-type': type, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer',
     'x-frame-options': 'DENY', 'permissions-policy': 'camera=(), microphone=(), geolocation=(self)', 'content-security-policy': CSP, ...extra });
@@ -169,10 +176,11 @@ export async function handler(req, res) {
       return send(res, 405, { error: 'Method not allowed' });
     }
     if (p.startsWith('/api/') && await limited('api|' + ip, 120, 60_000)) return send(res, 429, { error: 'Too many requests. Please wait one minute.' });
-    if (['POST', 'PUT', 'DELETE'].includes(req.method)) {
+    // Solana Pay is cross-site by design: a wallet app fetches it. The endpoint only returns an
+    // unsigned transaction for the buyer to approve; it changes nothing here, so it is exempt.
+    if (['POST', 'PUT', 'DELETE'].includes(req.method) && !p.startsWith('/api/pay/')) {
       if (req.headers['sec-fetch-site'] === 'cross-site') return send(res, 403, { error: 'Cross-site writes refused' });
-      const proto = process.env.TRUST_PROXY && req.headers['x-forwarded-proto'] === 'https' ? 'https' : 'http';
-      if (req.headers.origin && req.headers.origin !== (process.env.PUBLIC_ORIGIN || `${proto}://${req.headers.host}`)) return send(res, 403, { error: 'Unexpected request origin' });
+      if (req.headers.origin && req.headers.origin !== (process.env.PUBLIC_ORIGIN || origin(req))) return send(res, 403, { error: 'Unexpected request origin' });
     }
 
     if (p === '/api/config') return send(res, 200, { network: chain.config.network, contract: chain.config.contract, operator: chain.config.ops,
@@ -184,9 +192,30 @@ export async function handler(req, res) {
     if (p === '/api/plan' && req.method === 'GET') {
       const account = plans.readPass(req.headers['x-plan-pass']);
       const info = account ? await plans.plan(account) : null;
-      let price = null;
-      if (plans.contract) { try { price = (await chain.getConfig()).price_lamports_per_month; } catch { /* shown as unknown */ } }
-      return send(res, 200, { contract: plans.contract, pricePerMonthLamports: price, limits: LIMITS, account, premium: Boolean(info?.active), premiumUntilMs: info?.premiumUntilMs || 0 });
+      let price = null, token = null, freeDailyOnChain = 0;
+      if (plans.contract) {
+        try { const c = await chain.getConfig(); price = c.price_lamports_per_month; freeDailyOnChain = c.free_daily_locks;
+          if (c.token_mint) token = { mint: c.token_mint, pricePerMonth: c.token_price_per_month, symbol: 'USDC', decimals: 6 }; } catch { /* shown as unknown */ }
+      }
+      return send(res, 200, { contract: plans.contract, pricePerMonthLamports: price, token, freeDailyOnChain, payUrl: `${origin(req)}/api/pay/premium`,
+        limits: LIMITS, account, premium: Boolean(info?.active), premiumUntilMs: info?.premiumUntilMs || 0 });
+    }
+    // ---------- Solana Pay (transaction request): a phone wallet scans a QR and signs the purchase ----------
+    // https://docs.solanapay.com/spec — the wallet GETs a label, then POSTs its account and signs what we return.
+    if (p === '/api/pay/premium') {
+      const cors = { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET,POST,OPTIONS', 'access-control-allow-headers': 'content-type' };
+      if (req.method === 'OPTIONS') return send(res, 204, '', 'text/plain', cors);
+      const months = Math.min(12, Math.max(1, Number(url.searchParams.get('months') || 1)));
+      const token = url.searchParams.get('token') === 'usdc';
+      if (req.method === 'GET') return send(res, 200, { label: 'Sealed Premium', icon: `${origin(req)}/logo.svg` }, 'application/json', cors);
+      if (req.method === 'POST') {
+        const body = await readJson(req);
+        if (!validAccountId(body.account || '')) return send(res, 400, { error: 'A Solana account is required' }, 'application/json', cors);
+        try {
+          const transaction = await chain.buildSubscribeTx({ account: body.account, months, token });
+          return send(res, 200, { transaction, message: `Sealed Premium: ${months} month${months === 1 ? '' : 's'}` }, 'application/json', cors);
+        } catch (e) { return send(res, 400, { error: e.message }, 'application/json', cors); }
+      }
     }
     if (p === '/api/plan/challenge' && req.method === 'GET') return send(res, 200, await challenges.issue('plan-pass', plans.contract || chain.config.contract));
     if (p === '/api/plan/pass' && req.method === 'POST') {
@@ -259,7 +288,7 @@ export async function handler(req, res) {
       } else bytes = await readBody(req, MAX_FILE);
       if (bytes.length > MAX_UPLOAD + 2 * 1048576) return send(res, 413, { error: `Files are limited to ${MAX_UPLOAD / 1048576} MB` });
       if (bytes.length > limits.maxFileMb * 1048576 + 2 * 1048576) return send(res, 402, { error: `The Free plan allows files up to ${limits.maxFileMb} MB. Upgrade to Premium for up to ${LIMITS.premium.maxFileMb} MB.` });
-      if (!premium && (await plans.useFreeLock(ip, limits.dailyLocks)) < 0) return send(res, 402, { error: `The Free plan allows ${limits.dailyLocks} locked files per day. Upgrade to Premium for unlimited files, or come back tomorrow.` });
+      if (!premium && !passAccount && (await plans.useFreeLock(ip, limits.dailyLocks)) < 0) return send(res, 402, { error: `The Free plan allows ${limits.dailyLocks} locked files per day. Upgrade to Premium for unlimited files, or come back tomorrow.` });
       if (bytes.length < 16 || bytes.subarray(0, 8).toString() !== 'SEALPAP1') return send(res, 400, { error: 'Body must be a Sealed encrypted file' });
       if (sha256(bytes) !== raw.fileHash) return send(res, 400, { error: 'File hash does not match the uploaded bytes' });
       // Own wallets (holders who sign with their own wallet) must exist on devnet so they can pay the release fee.
@@ -269,8 +298,11 @@ export async function handler(req, res) {
       }
       const sealId = store.newId(), ownerToken = store.newToken();
       const fundTxs = meta.mode === 'split' ? await chain.fundAccounts(meta.holders.filter((h) => !h.own).map((h) => h.account)) : [];
+      // When the owner has proved a wallet, the program itself enforces their Free daily limit
+      // (the plan and quota accounts travel with the instruction). Anonymous owners are limited here.
       const created = await chain.createSeal({ seal_id: sealId, file_hash: raw.fileHash, unlock_at_ms: String(meta.unlockAtMs), mode: meta.mode,
-        holders: meta.holders.map((h) => h.account), commitments: meta.holders.map((h) => h.commitment), threshold_k: meta.k, total_n: meta.n, owner: meta.label.slice(0, 120) });
+        holders: meta.holders.map((h) => h.account), commitments: meta.holders.map((h) => h.commitment), threshold_k: meta.k, total_n: meta.n, owner: meta.label.slice(0, 120),
+        owner_wallet: passAccount || null });
       if (!blobUrl) await store.saveFile(sealId, bytes);
       await store.saveMeta(sealId, { sealId, blobUrl, label: meta.label, mode: meta.mode, k: meta.k, n: meta.n, unlockAtMs: meta.unlockAtMs, fileHash: raw.fileHash,
         size: bytes.length, createdAt: new Date().toISOString(), createTx: created.txHash, fundTxs, holders: meta.holders, owner: meta.owner, viewers: meta.viewers,
@@ -420,6 +452,7 @@ export async function handler(req, res) {
     }
     return serveStatic(res, p);
   } catch (e) {
+    if (/custom program error: 0x8|DailyLimitReached|Free daily lock limit/i.test(`${e.name} ${e.message}`)) return send(res, 402, { error: `The Free plan allows ${LIMITS.free.dailyLocks} locked files per day, and the program refused this one. Upgrade to Premium for unlimited files, or come back tomorrow.` });
     if (/insufficient lamports|insufficient funds|no record of a prior credit/i.test(`${e.name} ${e.message}`)) return send(res, 503, { error: 'The release service account is out of devnet SOL. The operator needs to top it up before new seals can be created.' });
     if (/responding slowly|timeout|fetch failed/i.test(e.message)) return send(res, 503, { error: 'Solana devnet is responding slowly. Please wait a moment and tap again.' });
     send(res, e.code === 413 ? 413 : 400, { error: e.message });
