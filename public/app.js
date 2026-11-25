@@ -102,11 +102,11 @@ function renderHolders() {
       el('input', { 'aria-label': `Holder ${i + 1} name`, placeholder: 'Their name', class: 'h-label', maxlength: 80, value: '' }),
       el('input', { 'aria-label': `Holder ${i + 1} email`, placeholder: 'Their email (optional)', type: 'email', class: 'h-email' }),
       el('input', { 'aria-label': `Holder ${i + 1} phone`, placeholder: 'Their WhatsApp (optional)', type: 'tel', class: 'h-phone' }),
-      el('input', { 'aria-label': `Holder ${i + 1} own Solana wallet`, placeholder: 'Their Solana wallet address, if they have one', class: 'h-near', autocomplete: 'off', spellcheck: 'false' }),
+      el('input', { 'aria-label': `Holder ${i + 1} own Solana wallet`, placeholder: 'Their Solana wallet address, if they have one', class: 'h-wallet', autocomplete: 'off', spellcheck: 'false' }),
       el('p', { class: 'resolve', text: 'No wallet needed. We make a key for them inside their link.' }));
-    const nearInput = row.querySelector('.h-near'), note = row.querySelector('.resolve');
-    nearInput.oninput = debounce(() => {
-      const id = nearInput.value.trim();
+    const walletInput = row.querySelector('.h-wallet'), note = row.querySelector('.resolve');
+    walletInput.oninput = debounce(() => {
+      const id = walletInput.value.trim();
       if (!id) { note.className = 'resolve'; note.textContent = 'No wallet needed. We make a key for them inside their link.'; return; }
       void showLookup(note, id);
     });
@@ -164,7 +164,7 @@ $('sealForm').onsubmit = async (e) => {
       status(`Making ${n} key pieces…`);
       const parts = await splitKey(key, n, k), wrapKey = randomBytes(32);
       const rows = [...$('holders').children].slice(0, n);
-      const own = rows.map((r) => r.querySelector('.h-near').value.trim());
+      const own = rows.map((r) => r.querySelector('.h-wallet').value.trim());
       for (const id of own.filter(Boolean)) { const d = describe(await lookup(id)); if (!d.ok || d.empty) throw new Error(`Trusted person ${id}: ${d.ok ? 'this wallet needs a little devnet SOL to sign its release' : d.text.replace(/^✕ /, '')}`); }
       if (new Set(own.filter(Boolean)).size !== own.filter(Boolean).length) throw new Error('Each trusted person needs a different Solana wallet');
       holderSecrets = await Promise.all(parts.map(async (p, i) => {
@@ -292,6 +292,12 @@ function alertItem(a) {
 setInterval(() => {
   for (const card of document.querySelectorAll('.seal-card')) {
     const seal = mine().find((s) => s.sealId === card.dataset.id); if (!seal) continue;
+    // A merge lock has no deadline, so a countdown would invent one.
+    if (seal.unlock === 'merge') {
+      card.querySelector('[data-count]').textContent = `WAITING FOR PARTS · NEEDS ${seal.k} OF ${seal.n}`;
+      const bm = card.querySelector('[data-badge]'); bm.textContent = 'Waiting for parts'; bm.className = 'badge warn';
+      continue;
+    }
     const left = seal.unlockAtMs - Date.now();
     card.querySelector('[data-count]').textContent = left > 0 ? `LOCKED · opens in ${countdown(left)}` : 'TIME REACHED · CAN BE OPENED';
     const b = card.querySelector('[data-badge]'); b.textContent = left > 0 ? 'Locked' : 'Can open'; b.className = 'badge ' + (left > 0 ? 'warn' : 'ok');
@@ -301,10 +307,13 @@ setInterval(() => {
 // ---------- command center ----------
 async function renderOverview() {
   const list = mine(), now = Date.now();
-  const locked = list.filter((s) => s.unlockAtMs > now);
+  // A merge lock stays shut until its parts are merged, whatever the clock says.
+  const waiting = (s) => s.unlock === 'merge' || s.unlockAtMs > now;
+  const locked = list.filter(waiting);
   $('oTotal').textContent = list.length; $('oLocked').textContent = locked.length; $('oOpen').textContent = list.length - locked.length;
-  $('oList').replaceChildren(...(list.length ? list.slice(0, 5).map((s) => el('li', {}, el('span', { class: 'dot ' + (s.unlockAtMs > now ? 'warn' : 'ok') }),
-    el('span', {}, el('b', { text: s.label }), el('small', { text: `${s.unlockAtMs > now ? 'Locked' : 'Time reached'} · opens ${localText(s.unlockAtMs)}` })))) : [el('li', { class: 'muted', text: 'You have not locked any files yet.' })]));
+  const state = (s) => s.unlock === 'merge' ? `Waiting for parts · needs ${s.k} of ${s.n}` : `${s.unlockAtMs > now ? 'Locked' : 'Time reached'} · opens ${localText(s.unlockAtMs)}`;
+  $('oList').replaceChildren(...(list.length ? list.slice(0, 5).map((s) => el('li', {}, el('span', { class: 'dot ' + (waiting(s) ? 'warn' : 'ok') }),
+    el('span', {}, el('b', { text: s.label }), el('small', { text: state(s) })))) : [el('li', { class: 'muted', text: 'You have not locked any files yet.' })]));
   const alerts = (await Promise.all(list.slice(0, 10).map((s) => api(`/api/seals/${s.sealId}/alerts?token=${encodeURIComponent(s.ownerToken)}`).then((r) => r.ok ? r.body.alerts.map((a) => ({ ...a, label: s.label })) : [])))).flat()
     .sort((a, b) => b.at.localeCompare(a.at)).slice(0, 12);
   $('oAlerts').replaceChildren(...(alerts.length ? alerts.map((a) => el('li', {}, el('time', { text: a.atIst }), el('p', {}, el('span', { class: 'accent', text: plainAlert(a.kind) }), ` · ${a.label}`))) : [el('li', { class: 'muted', text: 'No alerts yet.' })]));
@@ -316,7 +325,7 @@ async function renderOverview() {
   }));
 }
 function tickNext() {
-  const next = mine().filter((s) => s.unlockAtMs > Date.now()).sort((a, b) => a.unlockAtMs - b.unlockAtMs)[0];
+  const next = mine().filter((s) => s.unlock !== 'merge' && s.unlockAtMs > Date.now()).sort((a, b) => a.unlockAtMs - b.unlockAtMs)[0];
   $('oNext').textContent = next ? countdown(next.unlockAtMs - Date.now()) : '—';
   $('oNextLabel').textContent = next ? `${next.label} · ${istText(next.unlockAtMs)}` : 'Nothing waiting';
 }

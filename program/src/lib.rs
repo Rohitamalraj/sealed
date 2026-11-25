@@ -115,7 +115,7 @@ fn create_pda<'a>(payer: &AccountInfo<'a>, target: &AccountInfo<'a>, system: &Ac
 
 /// One machine-readable line per action, plus the status as return data.
 fn emit(event: &str, status: &str, seal_id: &str, account: &Pubkey, index: u32, at_ms: i64) {
-    msg!("EVENT_JSON:{{\"standard\":\"sealed\",\"version\":\"1.0.0\",\"event\":\"{}\",\"status\":\"{}\",\"seal_id\":\"{}\",\"account\":\"{}\",\"index\":{},\"at_ms\":{}}}",
+    msg!("SEALED_EVENT:{{\"version\":\"1.0.0\",\"event\":\"{}\",\"status\":\"{}\",\"seal_id\":\"{}\",\"account\":\"{}\",\"index\":{},\"at_ms\":{}}}",
         event, status, seal_id, account, index, at_ms);
     set_return_data(status.as_bytes());
 }
@@ -232,7 +232,7 @@ pub fn process_instruction(program_id: &Pubkey, accounts: &[AccountInfo], data: 
             store(plan_acc, &plan)?;
             cfg.subscriptions += 1;
             store(config, &cfg)?;
-            msg!("EVENT_JSON:{{\"standard\":\"sealed\",\"event\":\"subscribe\",\"account\":\"{}\",\"months\":{},\"paid_lamports\":{},\"premium_until_ms\":{}}}", buyer.key, months, price, plan.premium_until_ms);
+            msg!("SEALED_EVENT:{{\"version\":\"1.0.0\",\"event\":\"subscribe\",\"account\":\"{}\",\"months\":{},\"paid_lamports\":{},\"premium_until_ms\":{}}}", buyer.key, months, price, plan.premium_until_ms);
         }
         Instruction::SetPrice { price_lamports_per_month } => {
             let owner = next_account_info(it)?; let config = next_account_info(it)?;
@@ -292,7 +292,7 @@ pub fn process_instruction(program_id: &Pubkey, accounts: &[AccountInfo], data: 
             store(plan_acc, &plan)?;
             cfg.subscriptions += 1;
             store(config, &cfg)?;
-            msg!("EVENT_JSON:{{\"standard\":\"sealed\",\"event\":\"subscribe_token\",\"account\":\"{}\",\"months\":{},\"paid\":{},\"mint\":\"{}\",\"premium_until_ms\":{}}}", buyer.key, months, amount, mint.key, plan.premium_until_ms);
+            msg!("SEALED_EVENT:{{\"version\":\"1.0.0\",\"event\":\"subscribe_token\",\"account\":\"{}\",\"months\":{},\"paid\":{},\"mint\":\"{}\",\"premium_until_ms\":{}}}", buyer.key, months, amount, mint.key, plan.premium_until_ms);
         }
         Instruction::Withdraw { lamports } => {
             let owner = next_account_info(it)?; let config = next_account_info(it)?;

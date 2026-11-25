@@ -12,5 +12,12 @@
   "pricePerMonthLamports": "100000000",
   "pricePerMonthSol": 0.1,
   "explorer": "https://explorer.solana.com/address/GiERaEA1caXKPVfqJAh8XEHd4zQE12UhDvqiZfSQiwoZ?cluster=devnet",
-  "recordedAt": "2026-11-25T12:32:58.229Z"
+  "recordedAt": "2026-11-25T12:32:58.229Z",
+  "upgrades": [
+    {
+      "tx": "4gGfYaFTcxxiHe93UHkM6pxJ4VfZLYjh9wYmReYFhCMGMrjpKpE9hMZCdfB5NuyWvMXzYzXKD9m8yUvSargMvvc5",
+      "at": "2026-11-25",
+      "note": "Program log prefix changed to SEALED_EVENT:"
+    }
+  ]
 }

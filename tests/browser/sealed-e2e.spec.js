@@ -10,7 +10,7 @@ const pdf = Buffer.from('%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj 2 
 const pad = (n) => String(n).padStart(2, '0');
 const local = (ms) => { const d = new Date(ms); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`; };
 
-test('seal, refuse early, release K of N, open, auto-open single, detect tampering', async ({ page, context }) => {
+test('seal, refuse early, release K of N, open, open a time lock on press, detect tampering', async ({ page, context }) => {
   const errors = []; context.on('page', (p) => p.on('pageerror', (e) => errors.push(e.message))); page.on('pageerror', (e) => errors.push(e.message));
   async function seal({ name, mime, bytes, mode, k, n, inSec }) {
     await page.goto('/app?t=' + Date.now() + '#seal');
@@ -74,9 +74,12 @@ test('seal, refuse early, release K of N, open, auto-open single, detect tamperi
   }, Object.values(stored.parts));
   expect(combinable, 'stored parts are wrapped, so they cannot be combined without the link key').toBe(false);
 
+  // Nothing opens on a timer any more: the viewer presses the button, which is what writes to Solana.
   p = await context.newPage(); await p.goto(single.openUrl);
+  await expect(p.locator('#statusLine')).toContainText(/time has come/i, { timeout: 120_000 });
+  await p.click('#openBtn');
   await expect(p.locator('#result.open')).toContainText(/embargoed until the bell/, { timeout: 120_000 });
-  await expect(p.locator('#result.open')).toContainText(/Opened automatically/i); await p.close();
+  await p.close();
 
   const file = path.join(DATA, `${split.sealId}.sealed`), bytes = fs.readFileSync(file); bytes[bytes.length - 5] ^= 0xff; fs.writeFileSync(file, bytes);
   p = await open(split.openUrl); await expect(p.locator('#result h2')).toHaveText(/FILE TAMPERED/i); await p.close();

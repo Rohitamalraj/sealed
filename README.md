@@ -32,8 +32,9 @@ Contracts, quarterly results, tender bids, government orders, wills and exam pap
    - **On a date and time.** The Solana program compares the request with the `Clock` sysvar. Before the time it answers `early`, and the attempt is written to the seal account.
    - **Only when merged.** Nobody can open it until K people sign a `ReleasePart` transaction with their own key, and the program checks each part against the SHA-256 commitment stored at creation.
 4. **Every attempt is public.** Early opens, non-holders, wrong parts and duplicates are not reverted. They succeed as transactions with a refusal status, so the refusal itself is a permanent record on the seal account.
-5. **Private live chat.** A two-person, end-to-end encrypted chat. You can send files, voice notes, view-once messages and messages sealed until a time.
-6. **Premium in SOL.** The `Subscribe` instruction moves `price × months` SOL to the program's config account and extends a per-wallet plan account.
+5. **Private live chat.** A two-person, end-to-end encrypted chat. You can send files, voice notes, view-once messages and messages sealed until a time. A chat message's timer is held by the Sealed server, not by the Solana program — only locked *files* are enforced on-chain.
+6. **One copy per recipient, with leak tracing.** The same document is issued to each recipient in a different item order and wording, all on your device and with no AI. If a copy leaks, paste the leaked text in and Sealed ranks which recipient it came from, and the report's SHA-256 can be written to the seal with `RecordAlert`. Works for a government order going to several departments, a policy draft out for comment, tender documents per bidder, board papers per director, or an exam paper per centre.
+7. **Premium in SOL.** The `Subscribe` instruction moves `price × months` SOL to the program's config account and extends a per-wallet plan account.
 
 ## Check it without trusting us
 
@@ -45,6 +46,14 @@ Two pages talk to Solana directly and never call the Sealed API. Their browser t
 | `/verify` | Paste a link: the seal's own account on Solana answers whether the file is real, whether it can be opened yet, and how many attempts were refused. It also names the exact account and node it read, so anyone can repeat the check. |
 
 A receiver does not have to take the app's word for anything: the "Check this yourself on Solana" button on the open page leads to the verifier.
+
+`/proof` lists every transaction with a working devnet explorer link, and, because this is a native Rust program with no Anchor IDL, it also publishes the full instruction set and the exact bytes each instruction carries. Any signature can be decoded from the command line without the app:
+
+```bash
+solana confirm -v <signature> --url devnet
+```
+
+Each call the program handled logs one `SEALED_EVENT:` JSON line with its result, and returns the same status in its return data.
 
 ## Plans and payments
 
@@ -64,7 +73,7 @@ The Free daily limit is enforced by the program, not the service, for anyone who
 | `Clock` sysvar | The unlock time is checked by the validator's clock inside `RequestOpen` and `ReleasePart`, not by the server. |
 | Signer checks | A key part counts only if the holder's own keypair signs `ReleasePart`. Holders without a wallet get an app-made Solana keypair inside their private link. |
 | Low fees and fast confirmation | Every attempt, including refused ones, is its own transaction. On Solana that costs a fraction of a cent and confirms in seconds. |
-| Return data and program logs | The status (`early`, `open`, `not_holder`, ...) is returned with `set_return_data` and also logged as an `EVENT_JSON` line, so explorers and indexers can read it. |
+| Return data and program logs | The status (`early`, `open`, `not_holder`, ...) is returned with `set_return_data` and also logged as a `SEALED_EVENT:` JSON line, so explorers and indexers can read it. |
 | Ed25519 wallet signatures | Viewers on an allow-list and Premium buyers prove their wallet with `signMessage` (Phantom, Solflare, Backpack). A Solana address is its own public key, so the server checks the signature with nothing else to look up. |
 | Native SOL payments | Premium is paid in SOL through a system-program transfer inside the program (CPI), so the plan and the payment are recorded in the same transaction. |
 
@@ -98,7 +107,7 @@ A native Rust program (`solana-program` 2.x + Borsh, no framework): [`program/`]
 | Plan | `["plan", wallet]` | Premium end time, months bought |
 | Quota | `["quota", wallet]` | The day and how many Free locks that wallet has used, so the program can enforce the limit |
 
-The seal account keeps the latest 16 log entries so pages can show them in one read. The full history is the seal account's transaction list (`getSignaturesForAddress`), where every attempt is a transaction with an `EVENT_JSON` log line.
+The seal account keeps the latest 16 log entries so pages can show them in one read. The full history is the seal account's transaction list (`getSignaturesForAddress`), where every attempt is a transaction with a `SEALED_EVENT:` log line.
 
 <p align="center"><a href="docs/diagrams/program-flow.svg"><img src="docs/diagrams/program-flow.svg" alt="Program flow: CreateSeal, early RequestOpen refused and logged, holders ReleasePart, RequestOpen returns open" width="100%"></a></p>
 
@@ -175,6 +184,8 @@ To deploy your own copy to Vercel, connect Vercel Blob and Upstash Redis, then s
 - **Enforced on-chain:** the unlock time (the validator clock), holder identity (signer checks), each part's SHA-256 commitment, K of N, the public log of attempts, the Free plan's daily limit, and Premium payments.
 - **Split mode is end-to-end.** The key that unwraps the holders' parts never reaches the server. It travels only in the receiver link's fragment, which browsers never send in a request. Holders post their parts still encrypted, the server stores them exactly as received, and the receiver's browser unwraps and combines them. **For a split seal the service does not hold enough to open the file**, and `npm run test:e2e` asserts that the stored parts cannot be combined.
 - **Time-only mode is still trusted.** For a seal that opens on time with no key holders, the service escrows the file key and releases it once the program answers `open`. A dishonest operator could decrypt such a file early. Every official attempt is still public on Solana. **Sealed is not trustless.**
+- **Chat timers are not on-chain.** A delayed message in the private chat is held by the Sealed server until its time. Only locked files go through the program's `Clock` check.
+- **Nothing opens on a timer.** A viewer's press is what sends `RequestOpen`, so the on-chain record is of a real attempt by a real person, never of a browser tab left open.
 - **Roadmap to remove the rest:** time-only keys encrypted to a future drand round (timelock encryption), and several independent operators holding shares of the escrow.
 - **What is public.** A seal's address is derived from its ID, and the label you give the file is stored on-chain (`owner_label`, up to 120 characters), so don't put secrets in it. The contents and the keys never go on-chain.
 - `Initialize` can be called once. Run `npm run solana:init` right after deploying.

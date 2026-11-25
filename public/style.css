@@ -518,7 +518,7 @@ button.danger { color: var(--bad); border-color: #f1c4bf; }
 /* big numbers */
 .num-head { display: flex; justify-content: space-between; align-items: end; gap: 20px; flex-wrap: wrap; }
 .live-clock { color: var(--soft-ink); display: inline-flex; align-items: center; gap: 10px; margin-bottom: 48px; }
-.live-clock .sep { color: var(--line); }
+.live-clock .sep { color: var(--muted); opacity: .6; }
 .num-grid { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--line); }
 .num-grid > div { padding: 56px; border-bottom: 1px solid var(--line); }
 .num-grid > div:nth-child(odd) { border-right: 1px solid var(--line); }
@@ -660,7 +660,7 @@ button.danger { color: var(--bad); border-color: #f1c4bf; }
 .wa-card { background: #fff; border-radius: 16px; padding: 28px; width: min(420px, 100%); }
 .wa-card h1 { font-size: 1.6rem; margin-bottom: 8px; }
 .wa-card .big-btn { width: 100%; background: #00a884; } .wa-card .big-btn:hover:not(:disabled) { background: #029273; }
-.wa-viewer { background: #111b21; color: #e9edef; border-radius: 16px; padding: 20px; width: min(560px, 100%); display: grid; gap: 14px; }
+.wa-viewer { background: #111b21; color: #e9edef; border-radius: 16px; padding: 26px 24px; width: min(560px, 100%); max-height: 86vh; overflow-y: auto; display: grid; gap: 16px; }
 .wa-viewer img { max-width: 100%; max-height: 65vh; border-radius: 8px; justify-self: center; }
 .wa-viewer p { white-space: pre-wrap; font-size: 1.05rem; margin: 0; }
 .chat-page .toast { bottom: 90px; }
@@ -904,3 +904,12 @@ h1, .lp-h2, .lp-display-2 { text-wrap: balance; }
 .pay-options { gap: 18px; margin: 10px 0; }
 .pay-options label { display: flex; align-items: center; gap: 6px; font-size: 15px; cursor: pointer; }
 #payUrlText { word-break: break-all; }
+
+/* A one-person time lock has no numbered key parts to show. */
+.seal-anim.no-parts .pn { display: none; }
+
+/* The open button, once the file is actually openable. Opening is always a deliberate press. */
+.big-btn.ready { box-shadow: 0 0 0 4px rgba(27, 122, 74, .16); }
+
+/* The decoded instruction table on the proof page. */
+.proof-table .small-ink { font-size: .78rem; color: var(--muted); }

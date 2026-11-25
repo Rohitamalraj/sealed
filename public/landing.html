@@ -43,7 +43,7 @@
         <div class="st-person h1"><span>1</span><small>Person 1</small></div>
         <div class="st-person h2"><span>2</span><small>Person 2</small></div>
         <div class="st-person h3"><span>3</span><small>Person 3</small></div>
-        <div class="st-choice a"><span class="mono">OPTION A</span><b>⏰ On a date and time</b><small>Opens by itself at 14 Nov, 09:00</small></div>
+        <div class="st-choice a"><span class="mono">OPTION A</span><b>⏰ On a date and time</b><small>Can be opened from 14 Nov, 09:00</small></div>
         <div class="st-choice b"><span class="mono">OPTION B</span><b>🧩 Only when merged</b><small>Opens when the parts come together</small></div>
         <div class="st-clock"><div class="st-face"><i class="hh"></i><i class="mh"></i><b></b></div><span class="st-time mono"></span></div>
         <div class="st-thief"><span>?</span><small>Someone tries early</small></div>
@@ -88,7 +88,7 @@
         <svg class="cap-ic" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="12" class="fill"/><circle cx="60" cy="60" r="26"/><circle cx="34" cy="26" r="6"/><circle cx="86" cy="26" r="6"/><circle cx="20" cy="60" r="6"/><circle cx="100" cy="60" r="6"/><circle cx="34" cy="94" r="6"/><circle cx="86" cy="94" r="6"/><path d="M38 31l14 18M82 31L68 49M26 60h22M94 60H72M38 89l14-18M82 89L68 71"/></svg></li>
       <li><span class="cap-n">03</span><div><h3>Private live chat</h3><p>Chat with one person like WhatsApp, end-to-end encrypted. Messages can be sealed until a time or seen only once.</p></div>
         <svg class="cap-ic" viewBox="0 0 120 120" aria-hidden="true"><circle cx="30" cy="22" r="8"/><circle cx="90" cy="22" r="8"/><rect x="14" y="36" width="32" height="44"/><rect x="74" y="36" width="32" height="44"/><text x="30" y="63">A</text><text x="90" y="63">B</text><path d="M46 58h28" stroke-dasharray="4 4"/><circle cx="46" cy="58" r="3" class="fill"/><circle cx="60" cy="98" r="6"/></svg></li>
-      <li><span class="cap-n">04</span><div><h3>Question papers with leak tracing</h3><p>One version per exam centre or branch. If a copy leaks, paste it in and see which one it came from.</p></div>
+      <li><span class="cap-n">04</span><div><h3>Per-recipient copies, with leak tracing</h3><p>One wording per recipient — department, bidder, board member, branch or exam centre. If a copy leaks, paste it in and see whose it was.</p></div>
         <svg class="cap-ic" viewBox="0 0 120 120" aria-hidden="true"><rect x="28" y="16" width="64" height="88"/><path d="M40 36h40M40 50h32M40 64h40M40 78h24"/><circle cx="84" cy="86" r="14" class="bg"/><path d="M94 96l10 10"/></svg></li>
       <li><span class="cap-n">05</span><div><h3>Every attempt on the record</h3><p>Early, blocked or allowed, every attempt is written to Solana. The owner gets an alert with time and device.</p></div>
         <svg class="cap-ic" viewBox="0 0 120 120" aria-hidden="true"><path d="M60 12l38 14v30c0 26-17 44-38 52-21-8-38-26-38-52V26z"/><path d="M60 24l28 10v22c0 19-12 33-28 40z" class="shade"/><rect x="47" y="56" width="26" height="22" class="fill"/><path d="M52 56v-7a8 8 0 0 1 16 0v7"/></svg></li>
@@ -186,9 +186,9 @@
   <!-- 10. Guarantees and limits -->
   <section class="lp-wrap lp-section split-2 limits">
     <div><p class="eyebrow">What is guaranteed</p>
-      <ul class="tick"><li>Nobody can open it before the chosen time</li><li>Only the trusted people you chose can help open it, once each</li><li>Every attempt, even blocked ones, is recorded in public and cannot be deleted</li><li>If the file is changed, it will not open and you are told</li><li>Your exact location is never taken without your OK</li></ul></div>
+      <ul class="tick"><li>Solana refuses, and permanently records, every attempt made before the chosen time</li><li>For a split-key file the key never reaches our service, so only your trusted people can open it</li><li>Only the trusted people you chose can help open it, once each</li><li>Every attempt, even blocked ones, is recorded in public and cannot be deleted</li><li>If the file is changed, it will not open and you are told</li><li>Your exact location is never taken without your OK</li></ul></div>
     <div><p class="eyebrow">Honest limits</p>
-      <ul class="cross"><li>If our service and enough of your trusted people all work together, they could open it early</li><li>For "just the time" files, our service keeps the key until then</li><li>The person who locks the file already has the original</li><li>Once it opens, someone can still take a photo of it</li><li>Rough location from the internet connection can be wrong</li></ul></div>
+      <ul class="cross"><li>For a "just the time" file, our service keeps the key until then, so we are trusted not to release it early</li><li>If our service and enough of your trusted people all worked together, they could open a split-key file early</li><li>Our private chat enforces its timer on our server, not on Solana</li><li>The person who locks the file already has the original</li><li>Once it opens, someone can still take a photo of it</li><li>Rough location from the internet connection can be wrong</li></ul></div>
   </section>
 
   <!-- 11. Final call to action with the glyph art -->

@@ -95,6 +95,6 @@ tick(); setInterval(() => !document.hidden && tick(), 10000);
 const { explorer: EXPLORER } = await config();
 fetch('/docs-deployment.json').then((r) => (r.ok ? r.json() : null)).catch(() => null).then((d) => {
   if (!d) return;
-  const items = [['The program', `${EXPLORER}/address/${d.contract}?cluster=devnet`, d.contract], ['Put online in', `${EXPLORER}/tx/${d.deployTx}?cluster=devnet`, d.deployTx.slice(0, 10) + '…'], ['Service account', `${EXPLORER}/address/${d.operator}?cluster=devnet`, d.operator]];
+  const items = [['The program', `${EXPLORER}/address/${d.contract}?cluster=devnet`, d.contract], ['Put online (deploy transaction)', `${EXPLORER}/tx/${d.deployTx}?cluster=devnet`, d.deployTx.slice(0, 10) + '…'], ['Service account', `${EXPLORER}/address/${d.operator}?cluster=devnet`, d.operator]];
   $('deployLinks').replaceChildren(...items.map(([k, href, v]) => el('a', { href, target: '_blank', rel: 'noopener' }, el('span', { class: 'stat-label', text: k }), el('code', { text: v }))));
 });

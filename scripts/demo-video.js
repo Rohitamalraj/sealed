@@ -1,7 +1,7 @@
-// Narrated live demo + full UI test of the hosted Sealed site, with real NEAR testnet data.
+// Narrated live demo + full UI test of the hosted Sealed site, with real Solana devnet data.
 // Usage: npm run demo:video [outDir]
 //   1. A 3D explanation of the problem.  2. A tour of the landing page.
-//   3. Three live flows on NEAR testnet: open on a date and time, open only when parts are merged,
+//   3. Three live flows on Solana devnet: open on a date and time, open only when parts are merged,
 //      and a two-person encrypted chat shown side by side.  Waiting time is cut out of the video.
 //   Output: <outDir>/sealed-live-demo.mp4 with a male voice-over, and PASS/FAIL for each check.
 //   Needs Windows (System.Speech, "Microsoft David") and FFMPEG_PATH pointing to an ffmpeg with libx264/aac.
@@ -29,40 +29,40 @@ const LINES = {
   s_write: 'A document is written, or any file is chosen.',
   s_seal: 'It is encrypted and sealed on the owner\'s own device.',
   s_choose: 'The owner picks how it unlocks: on a date and time, or only when its parts are merged.',
-  s_timeA: 'With a date, every early attempt is refused, and recorded on NEAR.',
+  s_timeA: 'With a date, every early attempt is refused, and recorded on Solana.',
   s_openA: 'At the chosen time, it decrypts for the receiver.',
   s_splitB: 'With merging, the key is split between people. One part alone reveals nothing.',
   s_mergeB: 'When enough parts are merged, it opens.',
   s_chat: 'And two people can chat privately. Every message and file is encrypted.',
-  caps: 'Sealed can lock a file until a time, split its key between trusted people, run a private live chat, trace leaked copies, and record every attempt on NEAR.',
+  caps: 'Sealed can lock a file until a time, split its key between trusted people, run a private live chat, trace leaked copies, and record every attempt on Solana.',
   how: 'In this example, a legal team shares a merger agreement in a chat, locked until nine o\'clock. An early attempt is blocked and recorded. At nine, it opens, and it is proven to be the same file.',
-  record: 'These values are read live from the NEAR test network: the contract status, files locked, transactions, and blocked attempts.',
+  record: 'These values are read live from the Solana devnet: the contract status, files locked, transactions, and blocked attempts.',
   security: 'Files are encrypted on your device. The key can be split. The time is enforced by a public smart contract. And a changed file will never open.',
   uses: 'It works for every field: contracts, government orders, company results, tender bids, merger plans, court rulings, wills and more.',
   t_intro: 'Now, the live product. The first flow: open on a date and time. A company locks its quarterly results until the announcement.',
   a_file: 'The file is chosen, and encrypted inside the browser. Nothing readable ever leaves the device.',
   a_who: 'It is for one person, who will get a private link.',
   a_when: 'It opens on a date and time. For this demo, about a minute from now.',
-  a_locking: 'Locking. The smart contract on NEAR records the seal, the unlock time, and the file\'s fingerprint.',
-  a_locked: 'Locked. Here is the share link, a QR code, and the real transaction on the NEAR explorer.',
+  a_locking: 'Locking. The smart program on Solana records the seal, the unlock time, and the file\'s fingerprint.',
+  a_locked: 'Locked. Here is the share link, a QR code, and the real transaction on the Solana explorer.',
   a_early: 'The receiver opens the link before the time. There is a live countdown. Let\'s try to open it anyway.',
   a_refused: 'Refused by the contract. The attempt is recorded in public with the time and the device, and the owner is alerted. This record can never be deleted.',
   skip: 'Let\'s skip ahead to the unlock time.',
   a_count: 'Here are the last seconds of the countdown. Watch it reach zero.',
-  a_open: 'The time has come. NEAR allows it, the key is released, and the results decrypt on their own. The check confirms this is exactly the file that was locked.',
+  a_open: 'The time has come. Solana allows it, the key is released, and the results decrypt on their own. The check confirms this is exactly the file that was locked.',
   b_intro: 'The second flow: open only when parts are merged. A merger agreement is split between the CEO, the CFO, and the head of legal.',
   b_merge: 'There is no date. Two of the three must merge their parts to open it.',
-  b_locking: 'Locking on NEAR, with a fingerprint for each part of the key.',
+  b_locking: 'Locking on Solana, with a fingerprint for each part of the key.',
   b_links: 'Each person gets a private link that carries their part of the key.',
   b_page: 'The agreement\'s page shows a parts counter instead of a countdown. None merged so far.',
-  b_h1: 'The CEO opens their link, and merges their part. It is checked against its fingerprint on NEAR.',
-  b_h1done: 'Merged, and recorded on NEAR.',
+  b_h1: 'The CEO opens their link, and merges their part. It is checked against its fingerprint on Solana.',
+  b_h1done: 'Merged, and recorded on Solana.',
   b_count1: 'Back on the agreement page, the counter now shows one of two. It is still locked.',
   b_h2: 'Now the CFO merges theirs.',
   b_h2done: 'Two parts are merged. That is enough.',
   b_count2: 'The counter shows two of two. Now the agreement can be opened.',
   b_open: 'Back on the agreement\'s page, the key is rebuilt from the two parts, and the document is decrypted right here.',
-  b_opened: 'Here is the merger agreement, verified against the fingerprint recorded on NEAR.',
+  b_opened: 'Here is the merger agreement, verified against the fingerprint recorded on Solana.',
   c_intro: 'The third flow: a private live chat, like WhatsApp. On the left, Asha from the legal team. On the right, Bala, the client.',
   c_invite: 'Asha starts a chat, and gets an invite link. The encryption key lives only inside the link, so the server never sees the messages.',
   c_join: 'Bala opens the link, and joins. Only two people can ever be in this chat.',
@@ -74,9 +74,9 @@ const LINES = {
   c_timed: 'And this offer is sealed until a time. Bala sees a locked bubble, with a countdown.',
   c_skip: 'Skipping ahead.',
   c_timedOpen: 'At the set time, the offer unlocks, and Bala can read it.',
-  proof: 'Every action in this video was a real transaction. The proof page lists them, each linked to the public NEAR explorer.',
-  plans: 'Sealed is free to start, with five locked files a day. Premium is paid in NEAR to a plans contract, and one wallet signature turns it on.',
-  outro: 'Sealed. Contracts, government documents, company files, and more, that open only at the right moment, with every step recorded on NEAR.',
+  proof: 'Every action in this video was a real transaction. The proof page lists them, each linked to the public Solana explorer.',
+  plans: 'Sealed is free to start, with five locked files a day. Premium is paid in SOL or USDC to the program, and one wallet signature turns it on.',
+  outro: 'Sealed. Contracts, government documents, company files, and more, that open only at the right moment, with every step recorded on Solana.',
 };
 
 // One WAV per line with the Windows male voice, then read their durations.
@@ -257,11 +257,11 @@ await scrollTop('#how', 0); await sleep(1500);
 await say('how', 'How it works', 'A legal team shares a merger agreement, locked until 09:00.', { hold: 9000 });
 await scrollTop('#proof', 100); await sleep(1200);
 const liveSeals = (await page.textContent('#sSeals2')).trim();
-ok(/^\d[\d,]*$/.test(liveSeals), `live file count from NEAR shown (${liveSeals})`);
-await say('record', 'Checked live, not promised', 'Read right now from the NEAR test network.', { hold: 0 });
+ok(/^\d[\d,]*$/.test(liveSeals), `live file count from Solana shown (${liveSeals})`);
+await say('record', 'Checked live, not promised', 'Read right now from the Solana devnet.', { hold: 0 });
 await sleep(4500); await scrollTo('.num-grid', 'center'); await finishSpeech();
 await scrollTo('.sec-cards', 'center'); await sleep(1000);
-await say('security', 'Security', 'Encrypted on your device · key split into parts · time enforced on NEAR · tamper check');
+await say('security', 'Security', 'Encrypted on your device · key split into parts · time enforced on Solana · tamper check');
 await scrollTo('.uses', 'start'); await sleep(1200);
 await say('uses', 'For every field', 'Contracts · government orders · company results · tender bids · merger plans · court rulings · wills', { hold: 7000 });
 
@@ -281,38 +281,41 @@ await scrollTo('#unlockPreview', 'center');
 await say('a_when', 'How does it unlock?', 'On a date and time.');
 await scrollTo('#sealBtn', 'center'); await sleep(500);
 await page.click('#sealBtn');
-await say('a_locking', 'Locking on NEAR', 'Seal, unlock time and fingerprint recorded by the contract.', { hold: 0 });
+await say('a_locking', 'Locking on Solana', 'Seal, unlock time and fingerprint recorded by the contract.', { hold: 0 });
 await waitCut(page.waitForSelector('#sealedSummary:not(:empty)', { timeout: 150000 }));
 const sealA = await page.evaluate(() => JSON.parse(localStorage.getItem('sealed-paper:mine'))[0]);
-ok(Boolean(sealA?.sealId && sealA.createTx), `time-locked file created on NEAR (tx ${sealA?.createTx?.slice(0, 10)}…)`);
+ok(Boolean(sealA?.sealId && sealA.createTx), `time-locked file created on Solana (tx ${sealA?.createTx?.slice(0, 10)}…)`);
 await scrollTo('#sealedSummary', 'center');
-await say('a_locked', 'Locked', 'Share link, QR code and the real NEAR transaction.');
+await say('a_locked', 'Locked', 'Share link, QR code and the real Solana transaction.');
 await go(`/s/${sealA.sealId}`);
 await waitCut(page.waitForFunction(() => !document.getElementById('openBtn').disabled, null, { timeout: 60000 }));
-await say('a_early', 'The receiver opens it early', 'A live countdown. Pressing Open asks the contract.');
+await say('a_early', 'The receiver opens it early', 'A live countdown. Pressing Open asks the program.');
 await page.click('#openBtn');
 await waitCut(page.waitForSelector('#result:not(.hidden)', { timeout: 120000 }));
-ok(/still locked|too early/i.test(await page.textContent('#result')), 'early opening refused by the contract');
+ok(/still locked|too early/i.test(await page.textContent('#result')), 'early opening refused by the program');
 await scrollTo('#result', 'center');
-await say('a_refused', 'Refused and recorded on NEAR', 'Time and device logged. The owner is alerted.');
+await say('a_refused', 'Refused and recorded on Solana', 'Time and device logged. The owner is alerted.');
 await scrollTo('#log', 'center'); await sleep(2000);
 await say('skip', '⏩ Skipping ahead', 'to the last seconds before the unlock time.');
 await waitCut(sleep(Math.max(0, sealA.unlockAtMs - Date.now() - 12000)));
 await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
-await say('a_count', 'Countdown to the unlock time', 'Opens by itself at 00:00:00.', { hold: 0 });
+await say('a_count', 'Countdown to the unlock time', 'At 00:00:00 the receiver may press Open.', { hold: 0 });
+// Nothing opens on a timer. The page waits for the viewer, and the press is what asks the program.
+await waitCut(page.waitForFunction(() => /time has come/i.test(document.getElementById('statusLine').textContent), null, { timeout: 120000 }));
 let openedA = false;
-for (let i = 0; i < 40 && !openedA; i++) { openedA = (await page.textContent('#result').catch(() => '')).includes('revenue up 18%'); if (!openedA) await sleep(1000); }
-if (!openedA) {
-  await waitCut((async () => {
-    for (let i = 0; i < 25 && !openedA; i++) { openedA = (await page.textContent('#result').catch(() => '')).includes('revenue up 18%'); if (!openedA) await sleep(2500); }
-    if (!openedA) { await page.click('#openBtn'); await page.waitForSelector('#result:not(.hidden)', { timeout: 120000 }); openedA = (await page.textContent('#result')).includes('revenue up 18%'); }
-  })());
-}
-ok(openedA, 'time-locked file opened automatically at its time');
+await waitCut((async () => {
+  for (let i = 0; i < 5 && !openedA; i++) {
+    await page.click('#openBtn');
+    await page.waitForSelector('#result:not(.hidden)', { timeout: 120000 });
+    openedA = (await page.textContent('#result')).includes('revenue up 18%');
+    if (!openedA) await sleep(2500);
+  }
+})());
+ok(openedA, 'time-locked file opened when the receiver pressed Open');
 await finishSpeech();
 await scrollTo('#result', 'start'); await sleep(800);
 await page.evaluate(() => window.scrollBy({ top: -90, behavior: 'smooth' }));
-await say('a_open', 'Opened on time', 'Key released by NEAR. Same file that was locked ✓', { hold: 8000 });
+await say('a_open', 'Opened on time', 'Key released after Solana allowed it. Same file that was locked ✓', { hold: 8000 });
 
 // ================= 3b. Flow two: open only when parts are merged =================
 await go('/app#seal');
@@ -331,7 +334,7 @@ await scrollTo('#mergeNote', 'center');
 await say('b_merge', 'Only when merged', '2 of 3 parts. No date.');
 const lockedBAt = Date.now();
 await page.click('#sealBtn');
-await say('b_locking', 'Locking on NEAR', 'A fingerprint for each part of the key.', { hold: 0 });
+await say('b_locking', 'Locking on Solana', 'A fingerprint for each part of the key.', { hold: 0 });
 await waitCut(page.waitForSelector('#holderList a[href*="/h/"]', { timeout: 150000 }));
 const holderLinks = [...new Set(await page.$$eval('#holderList a[href*="/h/"]', (as) => as.map((a) => a.href).filter((h) => h.startsWith(location.origin + '/h/'))))];
 const sealB = await page.evaluate(() => JSON.parse(localStorage.getItem('sealed-paper:mine'))[0]);
@@ -346,7 +349,7 @@ for (const [i, link] of holderLinks.slice(0, 2).entries()) {
   await finishSpeech();
   await page.goto(link);
   await waitCut(page.waitForFunction(() => document.getElementById('title').textContent !== 'Loading…', null, { timeout: 60000 }));
-  await say(i === 0 ? 'b_h1' : 'b_h2', i === 0 ? 'The CEO' : 'The CFO', 'Merge my part. Checked against its fingerprint on NEAR.');
+  await say(i === 0 ? 'b_h1' : 'b_h2', i === 0 ? 'The CEO' : 'The CFO', 'Merge my part. Checked against its fingerprint on Solana.');
   const wait = 50000 - (Date.now() - lockedBAt);
   if (wait > 0) await waitCut(sleep(wait));
   await page.click('#releaseBtn');
@@ -354,7 +357,7 @@ for (const [i, link] of holderLinks.slice(0, 2).entries()) {
   const res = (await page.textContent('#result h2')).trim();
   ok(/merged/i.test(res), `${i === 0 ? 'CEO' : 'CFO'} merged their part (${res})`);
   await scrollTo('#result', 'center');
-  await say(i === 0 ? 'b_h1done' : 'b_h2done', res, 'Recorded on NEAR.');
+  await say(i === 0 ? 'b_h1done' : 'b_h2done', res, 'Recorded on Solana.');
   await go(`/s/${sealB.sealId}`);
   await waitCut(page.waitForFunction((n) => (document.getElementById('count')?.textContent || '').includes(`${n} / 2`), i + 1, { timeout: 60000 }));
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
@@ -376,7 +379,7 @@ ok(openedB, 'merged file opened and decrypted to the original text');
 await finishSpeech();
 await scrollTo('#result', 'start'); await sleep(800);
 await page.evaluate(() => window.scrollBy({ top: -90, behavior: 'smooth' }));
-await say('b_opened', 'Opened by merging', 'Verified against the fingerprint on NEAR ✓', { hold: 8000 });
+await say('b_opened', 'Opened by merging', 'Verified against the fingerprint on Solana ✓', { hold: 8000 });
 
 // ================= 3c. Flow three: private live chat, side by side =================
 await finishSpeech();
@@ -463,12 +466,12 @@ await go('/proof');
 await page.waitForFunction(() => document.querySelectorAll('.proof-table tbody tr').length > 1, null, { timeout: 30000 }).catch(() => {});
 const proofRows = await page.locator('.proof-table tbody tr').count();
 ok(proofRows > 0, `proof page lists real transactions (${proofRows})`);
-await say('proof', 'Proof page', 'Every action is a real NEAR testnet transaction.', { hold: 0 });
+await say('proof', 'Proof page', 'Every action is a real Solana devnet transaction.', { hold: 0 });
 await sleep(3000); await page.mouse.wheel(0, 650); await finishSpeech();
 await go('/app#plans');
 await page.waitForFunction(() => !/—/.test(document.getElementById('planPrice').textContent) && document.getElementById('planStatus').textContent.trim().length > 0, null, { timeout: 30000 });
 ok(true, `plans page loaded (${(await page.textContent('#planPrice')).trim()})`);
-await say('plans', 'Free and Premium', 'Premium is paid in NEAR to a plans contract.');
+await say('plans', 'Free and Premium', 'Premium is paid in SOL or USDC to the program.');
 ok(errors.length === 0, 'no page errors' + (errors.length ? ': ' + [...new Set(errors)].join(' | ') : ''));
 
 // ================= end card =================
@@ -478,7 +481,7 @@ await page.evaluate(() => {
   d.style.cssText = 'position:fixed;inset:0;z-index:2147483645;background:#111;color:#fff;display:grid;place-items:center;text-align:center;font-family:system-ui';
   d.innerHTML = '<div><img src="/logo.svg" alt="" style="width:130px;height:130px"><div style="font:400 64px system-ui;letter-spacing:-2px;margin-top:10px">Sealed</div>'
     + '<div style="font:18px ui-monospace,monospace;color:#bbb;margin-top:12px">sealedfiles.vercel.app</div><div style="font:18px ui-monospace,monospace;color:#bbb;margin-top:6px">github.com/Lakshmikanth-3/Sealed</div>'
-    + '<div style="font:16px system-ui;color:#999;margin-top:24px">Every step in this video was a real transaction on NEAR testnet.</div></div>';
+    + '<div style="font:16px system-ui;color:#999;margin-top:24px">Every step in this video was a real transaction on Solana devnet.</div></div>';
   document.body.append(d);
 });
 await say('outro');

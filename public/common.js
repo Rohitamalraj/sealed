@@ -119,9 +119,27 @@ const LOG_WORDS = {
   'open:early': 'Someone attempted to open it too early (blocked)', 'open:awaiting_parts': 'Someone attempted to open it (waiting for people)', 'open:open': 'The file was opened',
   'alert:early_open': 'Owner told: early opening attempt', 'alert:early_release': 'Owner told: early yes', 'alert:not_holder': 'Owner told: stranger attempted',
   'alert:not_allowed': 'Owner told: someone not allowed attempted', 'alert:wrong_key': 'Owner told: wrong key', 'alert:file_tampered': 'Owner told: file was changed',
-  'alert:repeated_failures': 'Owner told: many attempts in a row', 'alert:cancelled': 'The owner cancelled this file (key destroyed)', 'alert:viewed_once': 'View-once message opened; key destroyed', 'alert:leak_report': 'Leak report saved', 'alert:exam_audit': 'Exam check saved',
+  'alert:repeated_failures': 'Owner told: many attempts in a row', 'alert:cancelled': 'The owner cancelled this file (key destroyed)', 'alert:viewed_once': 'View-once message opened; key destroyed', 'alert:leak_report': 'Leak report saved', 'alert:exam_audit': 'Fairness check saved',
 };
 export const plainLog = (kind) => LOG_WORDS[kind] || kind;
 const ALERT_WORDS = { early_open: 'Attempted to open too early', early_release: 'Trusted person attempted too early', not_holder: 'Stranger attempted to unlock',
   not_allowed: 'Someone not allowed attempted', wrong_key: 'Wrong key used', file_tampered: 'File was changed', repeated_failures: 'Many attempts in a row' };
 export const plainAlert = (kind) => ALERT_WORDS[kind] || kind;
+
+// ---------- the little animation above the countdown ----------
+// Its captions used to be fixed ("split into 3", "opened on time"), which was wrong for a
+// one-person time lock and for a merge lock with no deadline. They now describe the real seal.
+export function describeSeal(seal, root = document) {
+  const anim = root.querySelector('.seal-anim');
+  const caps = [1, 2, 3, 4].map((n) => root.querySelector(`.seal-anim .cap.c${n}`));
+  if (!anim || caps.some((c) => !c)) return;
+  const split = seal.mode === 'split';
+  const words = !split
+    ? ['sealed', 'encrypted', 'recorded on Solana', 'opens at the set time']
+    : seal.unlockBy === 'merge'
+      ? ['sealed', 'encrypted', `key split into ${seal.n}`, `opens when ${seal.k} parts merge`]
+      : ['sealed', 'encrypted', `key split into ${seal.n}`, `${seal.k} of ${seal.n} must agree`];
+  caps.forEach((c, i) => { c.textContent = words[i]; });
+  // Without a split key the numbered sheets would imply key parts that do not exist.
+  anim.classList.toggle('no-parts', !split);
+}

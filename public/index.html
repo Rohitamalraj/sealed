@@ -15,7 +15,7 @@
       <button data-view="overview" aria-current="page"><span class="nav-number">⌂</span> Home</button>
       <button data-view="seal"><span class="nav-number">1</span> Lock a file</button>
       <button data-view="seals"><span class="nav-number">2</span> My files</button>
-      <button data-view="exam"><span class="nav-number">3</span> Exam papers</button>
+      <button data-view="exam"><span class="nav-number">3</span> Trace a leak</button>
       <button data-view="message"><span class="nav-number">4</span> Live chat</button>
       <button data-view="plans"><span class="nav-number">5</span> Plans</button>
     </nav>
@@ -103,17 +103,17 @@
     </section>
 
     <section id="view-exam" class="workspace-view hidden" aria-labelledby="examTitle">
-      <div class="page-title"><p class="eyebrow">Exam papers</p><h1 id="examTitle" tabindex="-1">A different paper for every centre. Find who leaked it.</h1><p>Every exam centre gets the same questions, but in a different order and wording. If a paper leaks, paste it here and we tell you which centre it came from. This works on your device; no AI service is used.</p></div>
+      <div class="page-title"><p class="eyebrow">Trace a leak</p><h1 id="examTitle" tabindex="-1">A different copy for every recipient. Find who leaked it.</h1><p>Give each recipient the same content in a different order and wording, then, if a copy leaks, paste it here and we tell you which recipient it came from. Use it for a government order going to several departments, a policy draft out for comment, tender documents sent to bidders, board papers before results day, a press release under embargo, or an exam paper going to several centres. It works on your device; no AI service is used.</p></div>
       <section class="card"><h2><span class="step">1</span> Make the papers</h2>
-        <label for="examText">Type or paste your questions. Start each with "Q:", put choices as "A)", "B)"… and add * after the right answer. Leave an empty line between questions.</label>
+        <label for="examText">Paste your numbered items — clauses, requirements, questions. Start each with "Q:", put any options as "A)", "B)"… and mark a preferred option with *. Leave an empty line between items.</label>
         <textarea id="examText" rows="10" spellcheck="false" placeholder="Q: What is 2 + 2?&#10;A) 3&#10;B) 4 *&#10;C) 5"></textarea>
-        <div class="grid"><div><label for="examTitleIn">Exam name</label><input id="examTitleIn" maxlength="80" placeholder="For example: Maths, Class 10"></div><div><label for="centres">Number of exam centres</label><input id="centres" type="number" min="2" max="50" value="3"></div></div>
-        <div class="row"><button id="genVersions" class="big-btn">Make one paper per centre</button></div>
+        <div class="grid"><div><label for="examTitleIn">Document name</label><input id="examTitleIn" maxlength="80" placeholder="For example: Draft transfer policy, Tender 2026/14, Maths Class 10"></div><div><label for="centres">Number of recipients</label><input id="centres" type="number" min="2" max="50" value="3"></div></div>
+        <div class="row"><button id="genVersions" class="big-btn">Make one copy per recipient</button></div>
         <div id="versions" class="version-grid"></div></section>
       <section class="card hidden" id="auditCard"><h2><span class="step">2</span> Check they are fair</h2><p id="auditVerdict"></p><ol id="auditRows" class="activity"></ol></section>
       <section class="card hidden" id="investCard"><h2><span class="step">3</span> Find a leak</h2>
         <label for="leakText">Paste the leaked text here (even part of it, or retyped)</label><textarea id="leakText" rows="6"></textarea>
-        <div class="row"><button id="trace">Find which centre</button></div>
+        <div class="row"><button id="trace">Find which recipient</button></div>
         <div id="traceResult" class="result hidden" aria-live="polite"></div>
         <div id="anchorBox" class="hidden"><label for="anchorSeal">Save a permanent public record of this report, under one of your locked files</label><select id="anchorSeal"></select><button id="anchorReport" class="secondary">Save record</button><p id="anchorStatus" class="field-note"></p></div>
       </section>

@@ -1,4 +1,4 @@
-import { $, api, config, el, toast, utcText, istText, countdown, short, explorer } from '/common.js';
+import { $, api, config, el, toast, utcText, istText, countdown, short, explorer, describeSeal } from '/common.js';
 import { releasePart, sha256Hex, fromB64url } from '/assets/sealed.js';
 
 const sealId = location.pathname.split('/').pop();
@@ -16,9 +16,11 @@ try {
 } catch { secret = null; }
 
 async function load() {
-  if (!secret) { $('title').textContent = 'This link is not complete. Ask the owner to send it again.'; $('releaseBtn').disabled = true; $('state').textContent = 'Broken link'; return; }
+  if (!secret) return dead('This link is not complete. Ask the owner to send it again.', 'Broken link',
+    'The part of the link after "#" holds your key part, and it is missing or damaged. Links are long and easy to cut short when copied, so ask the owner to send the whole one again.');
   const r = await api(`/api/seals/${sealId}`);
-  if (!r.ok) { $('title').textContent = 'We could not find this file.'; $('releaseBtn').disabled = true; return; }
+  if (!r.ok) return dead('We could not find this file.', 'Unknown',
+    'No locked file matches this link. Ask the owner to send it again.');
   seal = r.body; skew = seal.now - Date.now();
   if (seal.cancelled) {
     $('title').textContent = seal.label; $('count').textContent = 'CANCELLED';
@@ -34,17 +36,37 @@ async function load() {
   $('account').textContent = secret.s ? '' : `Your key's Solana address: ${secret.a}`;
   if (!secret.s) { $('walletBox').classList.remove('hidden'); $('ownAccount').textContent = secret.a; void refreshWallet(); }
   if (!seal.chain?.releasedAccounts?.includes(secret.a)) { $('releaseBtn').textContent = seal.unlockBy === 'merge' ? 'Merge my part' : 'Say yes'; $('releaseBtn').disabled = false; }
+  describeSeal(seal);
   render();
 }
 function render() {
   const released = seal.chain?.releasedAccounts || [];
-  $('progress').replaceChildren(...Array.from({ length: seal.n }, (_, i) => el('span', { class: 'pip' + (i < released.length ? ' on' : '') })), el('small', { text: seal.unlockBy === 'merge' ? ` ${released.length} of ${seal.k} parts merged` : ` ${released.length} of ${seal.k} have said yes` }));
-  if (released.includes(secret.a)) { $('releaseBtn').disabled = true; $('releaseBtn').textContent = seal.unlockBy === 'merge' ? 'Your part is merged ✓' : 'You said yes ✓'; }
+  // Capped at the threshold: more people may act than the file needs, and "3 of 2" reads as a bug.
+  const shown = Math.min(released.length, seal.k);
+  $('progress').replaceChildren(...Array.from({ length: seal.n }, (_, i) => el('span', { class: 'pip' + (i < shown ? ' on' : '') })), el('small', { text: seal.unlockBy === 'merge' ? ` ${shown} of ${seal.k} parts merged` : ` ${shown} of ${seal.k} have said yes` }));
+  if (released.includes(secret.a)) { $('releaseBtn').disabled = true; $('releaseBtn').textContent = seal.unlockBy === 'merge' ? 'Your part is merged ✓' : 'You said yes ✓'; return; }
+  // Enough people have already acted. Sending another part would cost a fee and change nothing.
+  if (released.length >= seal.k) {
+    $('releaseBtn').disabled = true;
+    $('releaseBtn').textContent = 'Nothing needed from you';
+    $('status').textContent = seal.unlockBy === 'merge'
+      ? `${seal.k} parts are already merged, so the file can be opened. Your part is not needed.`
+      : `${seal.k} people have already said yes, so the file can be opened. Your yes is not needed.`;
+  }
+}
+function dead(title, badge, note) {
+  $('title').textContent = title;
+  $('state').textContent = badge; $('state').className = 'badge warn';
+  $('count').textContent = '--:--:--';
+  $('until').textContent = note;
+  $('who').textContent = '';
+  $('releaseBtn').textContent = 'Nothing to do'; $('releaseBtn').disabled = true;
+  seal = null;
 }
 setInterval(() => {
   if (!seal || seal.cancelled) return;
   const left = seal.unlockAtMs - (Date.now() + skew);
-  $('count').textContent = seal.unlockBy === 'merge' ? `${seal.chain?.releasedAccounts?.length || 0} / ${seal.k}` : countdown(left);
+  $('count').textContent = seal.unlockBy === 'merge' ? `${Math.min(seal.chain?.releasedAccounts?.length || 0, seal.k)} / ${seal.k}` : countdown(left);
   $('state').textContent = left > 0 ? 'Wait' : seal.unlockBy === 'merge' ? 'You can merge your part now' : 'You can say yes now'; $('state').className = 'badge ' + (left > 0 ? 'warn' : 'ok');
 }, 250);
 setInterval(async () => { if (!seal || document.hidden) return; const r = await api(`/api/seals/${sealId}`); if (r.ok) { seal = r.body; render(); } }, 6000);

@@ -57,7 +57,7 @@ test('parses questions, options and the marked answer', () => {
   assert.throws(() => parseExam('Q: x\nA) a *'), /at least two options/);
 });
 
-test('setter gives every centre a distinct version; auditor finds them equivalent', () => {
+test('setter gives every recipient a distinct copy; auditor finds them equivalent', () => {
   const q = parseExam(PAPER), v = setVersions(q, 10, 'exam-1');
   assert.equal(v.length, 10);
   assert.equal(new Set(v.map((x) => renderVersion(x))).size, 10, 'all versions differ');
@@ -68,11 +68,11 @@ test('setter gives every centre a distinct version; auditor finds them equivalen
   assert.equal(audit(q, broken).ok, false, 'auditor catches a changed answer');
 });
 
-test('investigator traces a retyped, partial leak to its centre', () => {
+test('investigator traces a retyped, partial leak to its recipient', () => {
   const q = parseExam(PAPER), v = setVersions(q, 5, 'exam-2');
   const leaked = renderVersion(v[2]).toUpperCase().replace(/\)/g, '.').split('\n').slice(0, 26).join(' ');
   const r = investigate(leaked, q, v);
-  assert.equal(r.centre, 3); assert.ok(r.confidence >= 60, r.verdict); assert.match(r.verdict, /^Centre 3, \d+% confidence$/);
+  assert.equal(r.centre, 3); assert.ok(r.confidence >= 60, r.verdict); assert.match(r.verdict, /^Copy 3, \d+% confidence$/);
   assert.throws(() => investigate('too short', q, v), /more of the leaked text/);
 });
 

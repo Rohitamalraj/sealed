@@ -1,4 +1,4 @@
-import { $, api, el, toast, utcText, istText, countdown, bytesText, short, explorer, plainLog } from '/common.js';
+import { $, api, el, toast, utcText, istText, countdown, bytesText, short, explorer, plainLog, describeSeal } from '/common.js';
 import { decryptFile, combineKey, unwrapPart, fromB64url, sha256Hex, AuthFailure } from '/assets/sealed.js';
 
 const sealId = location.pathname.split('/').pop();
@@ -9,12 +9,21 @@ const wrapKey = (() => {
   try { return m ? fromB64url(m[1]) : null; } catch { return null; }
 })();
 const EXPLORER = await explorer();
-let seal, skew = 0, localCopy = null, opening = false, autoOpened = false;
+let seal, skew = 0, localCopy = null, opening = false, readyShown = false;
 $('verifyLink').href = `/verify?id=${sealId}`;
 
 async function load() {
   const r = await api(`/api/seals/${sealId}`);
-  if (!r.ok) { $('title').textContent = 'We could not find this file. Check the link.'; $('state').textContent = 'Unknown'; $('openBtn').disabled = true; return; }
+  if (!r.ok) {
+    $('title').textContent = 'We could not find this file. Check the link.';
+    $('kind').textContent = 'Link not recognised';
+    $('state').textContent = 'Unknown'; $('state').className = 'badge warn';
+    $('count').textContent = '--:--:--';
+    $('until').textContent = 'No locked file matches this link. Links are long and easy to cut short when copied, so ask the sender to send the whole one again.';
+    $('openBtn').textContent = 'Nothing to open'; $('openBtn').disabled = true;
+    $('log').replaceChildren(el('li', { class: 'muted', text: 'Nothing to show for this link.' }));
+    seal = null; return;
+  }
   seal = r.body; skew = seal.now - Date.now();
   if (seal.viewed) {
     $('title').textContent = seal.label; $('count').textContent = 'OPENED';
@@ -36,8 +45,11 @@ async function load() {
   document.title = `${seal.label} · Sealed`;
   $('title').textContent = seal.label;
   $('kind').textContent = seal.kind === 'message' ? (seal.viewOnce ? 'Secret message · view once' : 'Secret message') : seal.unlockBy === 'merge' ? `Locked file · opens when ${seal.k} of ${seal.n} parts are merged` : seal.mode === 'split' ? `Locked file · ${seal.k} of ${seal.n} trusted people must agree` : 'Locked file · opens by itself on time';
-  $('until').textContent = `Opens on ${istText(seal.unlockAtMs)}`;
+  $('until').textContent = seal.unlockBy === 'merge'
+    ? `No time limit. Opens when ${seal.k} of ${seal.n} parts are merged.`
+    : `Opens on ${istText(seal.unlockAtMs)}`;
   if (seal.restricted) { $('accessBox').classList.remove('hidden'); $('viewerCount').textContent = seal.viewerCount; void refreshWallet(); }
+  describeSeal(seal);
   renderProgress(); renderLog();
 }
 
@@ -63,7 +75,8 @@ async function accountProof() {
 }
 function renderProgress() {
   if (seal.mode !== 'split') return $('progress').replaceChildren();
-  const released = seal.chain?.released || 0;
+  // More holders may act than the threshold needs, so the count shown is capped at the threshold.
+  const released = Math.min(seal.chain?.released || 0, seal.k);
   $('progress').replaceChildren(...Array.from({ length: seal.n }, (_, i) => el('span', { class: 'pip' + (i < released ? ' on' : '') })), el('small', { text: seal.unlockBy === 'merge' ? ` ${released} of ${seal.k} parts merged` : ` ${released} of ${seal.k} people have said yes` }));
 }
 async function renderLog() {
@@ -75,7 +88,7 @@ function tick() {
   if (!seal || seal.cancelled) return;
   const left = seal.unlockAtMs - (Date.now() + skew);
   if (seal.unlockBy === 'merge') {
-    const got = seal.chain?.released || 0;
+    const got = Math.min(seal.chain?.released || 0, seal.k);
     $('count').textContent = `${got} / ${seal.k}`;
     $('until').textContent = `No time limit. Opens when ${seal.k} of ${seal.n} parts are merged.`;
   } else {
@@ -85,8 +98,15 @@ function tick() {
   const locked = left > 0;
   $('state').textContent = locked ? 'Locked' : seal.mode === 'split' && (seal.chain?.released || 0) < seal.k ? (seal.unlockBy === 'merge' ? 'Waiting for parts' : 'Waiting for people') : 'Ready';
   $('state').className = 'badge ' + (locked ? 'warn' : 'ok');
-  // Single mode opens automatically at its time; split mode waits for holders.
-  if (!locked && !autoOpened && seal.mode === 'single') { autoOpened = true; void openFile(true); }
+  // Nothing is opened without someone pressing the button. Opening writes a transaction to
+  // Solana and, for a view-once message, destroys the key, so it is never done by a timer.
+  if (!locked && !readyShown && !(seal.mode === 'split' && (seal.chain?.released || 0) < seal.k)) {
+    readyShown = true;
+    $('openBtn').classList.add('ready');
+    $('statusLine').textContent = seal.kind === 'message'
+      ? 'The time has come. Press the button to open the message.'
+      : 'The time has come. Press the button to open the file.';
+  }
 }
 setInterval(tick, 250);
 setInterval(async () => { if (!seal || document.hidden) return; const r = await api(`/api/seals/${sealId}`); if (r.ok) { seal = r.body; renderProgress(); } }, 6000);
@@ -100,7 +120,7 @@ async function report(kind, detail) {
 }
 function showResult(kind, ...children) { $('result').className = 'result ' + kind; $('result').replaceChildren(...children); }
 
-async function openFile(auto = false) {
+async function openFile() {
   if (opening || !seal) return; opening = true; $('openBtn').disabled = true;
   try {
     $('statusLine').textContent = 'Checking…';
@@ -140,7 +160,17 @@ async function openFile(auto = false) {
     let key;
     if (r.body.mode === 'single') key = fromB64url(r.body.key);
     else {
-      if (!wrapKey) { showResult('tampered', el('h2', { text: 'This link is not complete' }), el('p', { text: 'The part of the link after "#" is missing, and it holds the key this device needs. Ask the sender for the whole link again.' })); $('statusLine').textContent = ''; return; }
+      if (!wrapKey) {
+        // The countdown is pointless now: the time is not what is stopping this device.
+        showResult('tampered', el('h2', { text: 'This link is not complete' }),
+          el('p', { text: `The part of the link after "#" is missing, and it holds the key this device needs to put the ${seal.k} parts back together. Nothing is wrong with the file, and the time is not the problem — this copy of the link was cut short, which happens when it is pasted through chat apps or email.` }),
+          el('p', { text: 'Ask the sender for the whole link again, in one piece.' }));
+        $('count').textContent = 'LINK CUT SHORT';
+        $('state').textContent = 'Incomplete link'; $('state').className = 'badge warn';
+        $('until').textContent = '';
+        seal.cancelled = true; // stops the countdown from ticking over a link that cannot work
+        $('statusLine').textContent = ''; return;
+      }
       // Each part is unwrapped here, in this browser. The server never had the wrap key.
       const parts = await Promise.all(r.body.wrappedParts.map((w) => unwrapPart(wrapKey, w.part, w.account)));
       key = await combineKey(parts);
@@ -152,17 +182,17 @@ async function openFile(auto = false) {
       throw e;
     }
     $('statusLine').textContent = '';
-    if (out.meta.type === 'application/vnd.sealed.message+json') await renderMessage(out, auto, r.body.viewOnce);
-    else await renderFile(out, actual, auto);
+    if (out.meta.type === 'application/vnd.sealed.message+json') await renderMessage(out, r.body.viewOnce);
+    else await renderFile(out, actual);
     renderLog();
   } catch (e) { $('statusLine').textContent = ''; toast(e.message, 6000); }
   finally { opening = false; $('openBtn').disabled = false; }
 }
-$('openBtn').onclick = () => openFile(false);
+$('openBtn').onclick = () => openFile();
 
-async function renderMessage({ bytes }, auto, viewOnce) {
+async function renderMessage({ bytes }, viewOnce) {
   const msg = JSON.parse(new TextDecoder().decode(bytes));
-  const parts = [el('p', { class: 'eyebrow', text: auto ? 'Opened on time' : 'Secret message' }), el('h2', { text: 'Your secret message' })];
+  const parts = [el('p', { class: 'eyebrow', text: 'Secret message' }), el('h2', { text: 'Your secret message' })];
   if (msg.text) parts.push(el('div', { class: 'message-bubble', text: msg.text }));
   if (msg.attachment) {
     const raw = Uint8Array.from(atob(msg.attachment.data.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - msg.attachment.data.length % 4) % 4)), (c) => c.charCodeAt(0));
@@ -175,10 +205,10 @@ async function renderMessage({ bytes }, auto, viewOnce) {
   showResult('open', ...parts);
 }
 
-async function renderFile({ bytes, meta }, hash, auto) {
+async function renderFile({ bytes, meta }, hash) {
   const blob = new Blob([bytes], { type: meta.type || 'application/octet-stream' }), url = URL.createObjectURL(blob);
   const t = meta.type || '';
-  const head = [el('p', { class: 'eyebrow', text: auto ? 'Opened automatically on time' : 'Open' }), el('h2', { text: meta.name }),
+  const head = [el('p', { class: 'eyebrow', text: 'Opened' }), el('h2', { text: meta.name }),
     el('p', { class: 'verified', text: `✓ Checked: this is the same file that was locked (${bytesText(meta.size)})` })];
   const dl = el('a', { class: 'btn', href: url, download: meta.name }, 'Download');
   let view;

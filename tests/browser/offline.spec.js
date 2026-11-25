@@ -38,11 +38,11 @@ test('exam mode: setter, auditor and investigator in the browser', async ({ page
   await page.fill('#examText', paper); await page.fill('#examTitleIn', 'Unit test'); await page.fill('#centres', '4'); await page.click('#genVersions');
   await expect(page.locator('#versions article')).toHaveCount(4);
   await expect(page.locator('#auditVerdict')).toContainText('Passed');
-  const centre2 = await page.locator('#versions article').nth(1).locator('pre').innerText();
-  await page.fill('#leakText', centre2.split('\n').slice(1).join('\n').toLowerCase());
+  const copy2 = await page.locator('#versions article').nth(1).locator('pre').innerText();
+  await page.fill('#leakText', copy2.split('\n').slice(1).join('\n').toLowerCase());
   await page.click('#trace');
-  await expect(page.locator('.trace-big')).toContainText(/Centre 2/);
-  await page.locator('#versions article button', { hasText: 'Lock this paper' }).first().click();
+  await expect(page.locator('.trace-big')).toContainText(/Copy 2/);
+  await page.locator('#versions article button', { hasText: 'Lock this copy' }).first().click();
   await expect(page.locator('#view-seal')).toBeVisible();
-  await expect(page.locator('#fileInfo')).toContainText('Unit test - centre 1.txt');
+  await expect(page.locator('#fileInfo')).toContainText('Unit test - copy 1.txt');
 });
