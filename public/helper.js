@@ -9,7 +9,7 @@ const inApp = () => !!document.getElementById('view-write');
 const view = () => (inApp() ? location.hash.slice(1) || 'overview' : location.pathname.replace(/^\//, '') || 'home');
 const ctx = () => ({ page: inApp() ? 'app' : view(), view: view(), editor: inApp() && view() === 'write' && !!window.sealedEditor });
 
-const fab = h('button', { class: 'helper-fab', type: 'button', 'aria-label': 'Open the Sealed helper', 'aria-expanded': 'false', text: '?' });
+const fab = h('button', { class: 'helper-fab', type: 'button', 'aria-label': 'Chat help: open the Sealed helper', 'aria-expanded': 'false', text: '💬 Chat help' });
 const log = h('div', { class: 'helper-log', role: 'log', 'aria-live': 'polite' });
 const input = h('input', { class: 'helper-in', placeholder: 'Ask, or tell me what to edit…', 'aria-label': 'Message the helper', maxlength: '300' });
 const form = h('form', { class: 'helper-form' }, input, h('button', { type: 'submit', text: 'Send' }));
