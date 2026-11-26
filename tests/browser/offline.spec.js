@@ -122,7 +122,7 @@ test('the chat writes text, then inserts it into the document without running ma
   await page.route('**/api/assistant', (route) => route.fulfill({ contentType: 'text/plain', body: 'Science - Class 8\n\n1. Define force.\n<img src=x onerror=alert(1)>' }));
   await page.goto('/app#write');
   await page.click('.helper-fab');
-  await expect(page.locator('.helper-head')).toContainText('requests go to Claude');
+  await expect(page.locator('.helper-head')).toContainText('requests go to Groq');
   await page.fill('.helper-in', 'create a question paper for class 8 science');
   await page.press('.helper-in', 'Enter');
   await expect(page.locator('.helper-msg.bot').last()).toContainText('1. Define force.');

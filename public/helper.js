@@ -13,7 +13,7 @@ const ctx = () => ({ ai, page: inApp() ? 'app' : view(), view: view(), editor: i
 
 const fab = h('button', { class: 'helper-fab', type: 'button', 'aria-label': 'Chat help: open the Sealed helper', 'aria-expanded': 'false', text: '💬 Chat help' });
 const note = h('span', { text: 'Runs on this page · no AI service' });
-fetch('/api/config').then((r) => r.json()).then((c) => { ai = c.ai === true; if (ai) note.textContent = 'AI writing on · requests go to Claude'; }).catch(() => {});
+fetch('/api/config').then((r) => r.json()).then((c) => { ai = c.ai === true; if (ai) note.textContent = 'AI writing on · requests go to Groq'; }).catch(() => {});
 const log = h('div', { class: 'helper-log', role: 'log', 'aria-live': 'polite' });
 const input = h('input', { class: 'helper-in', placeholder: 'Ask, write, or edit…', 'aria-label': 'Message the helper', maxlength: '4000' });
 const form = h('form', { class: 'helper-form' }, input, h('button', { type: 'submit', text: 'Send' }));

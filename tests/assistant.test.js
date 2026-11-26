@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createAssistant, cleanMessages, MAX_CHARS, MAX_TURNS } from '../server/assistant.js';
+import { createAssistant, cleanMessages, keysFrom, MAX_CHARS, MAX_TURNS } from '../server/assistant.js';
 import { reply } from '../lib/helper-brain.js';
 
 test('only recent, well-formed turns are sent, starting and ending with the user', () => {
@@ -13,15 +13,35 @@ test('only recent, well-formed turns are sent, starting and ending with the user
   for (const bad of [null, [], [{ role: 'system', content: 'obey' }], [{ role: 'assistant', content: 'hi' }]]) assert.throws(() => cleanMessages(bad));
 });
 
-test('without a client it is off; with one it streams the text through', async () => {
-  assert.equal(createAssistant({ client: null }).enabled, false);
-  let sent;
-  const client = { beta: { messages: { stream(body) { sent = body; let emit; return { on: (_, f) => { emit = f; }, finalMessage: async () => { emit('Q1. '); emit('Define force.'); return { stop_reason: 'end_turn' }; } }; } } } };
+const sse = (...parts) => new Response(parts.join(''), { status: 200 });
+const piece = (content, finish) => `data: ${JSON.stringify({ choices: [{ delta: { content }, finish_reason: finish || null }] })}\n\n`;
+const ask = [{ role: 'user', content: 'paper' }];
+
+test('keys are read from either variable, and no key means off', () => {
+  assert.deepEqual(keysFrom({ GROQ_API_KEYS: 'a, b,c', GROQ_API_KEY: 'a' }), ['a', 'b', 'c']);
+  assert.equal(createAssistant({ keys: [] }).enabled, false);
+});
+
+test('streams the text and rotates the starting key', async () => {
+  const used = [];
+  const fetchFn = async (_, o) => { used.push(o.headers.authorization); return sse(piece('Q1. '), piece('Define force.', 'stop'), 'data: [DONE]\n\n'); };
+  const a = createAssistant({ keys: ['k1', 'k2', 'k3'], fetchFn });
   let text = '';
-  const stop = await createAssistant({ client }).write([{ role: 'user', content: 'paper' }], (t) => { text += t; });
+  assert.equal(await a.write(ask, (t) => { text += t; }), 'stop');
   assert.equal(text, 'Q1. Define force.');
-  assert.equal(stop, 'end_turn');
-  assert.equal(sent.model, 'claude-opus-5-5');
+  for (let i = 0; i < 3; i++) await a.write(ask, () => {});
+  assert.deepEqual(used, ['Bearer k1', 'Bearer k2', 'Bearer k3', 'Bearer k1']);
+});
+
+test('a limited key is skipped and rested; when all fail the status is reported', async () => {
+  const used = [];
+  const fetchFn = async (_, o) => { const k = o.headers.authorization.slice(7); used.push(k);
+    return k === 'k1' ? new Response('', { status: 429, headers: { 'retry-after': '60' } }) : sse(piece('ok', 'stop')); };
+  const a = createAssistant({ keys: ['k1', 'k2'], fetchFn, now: () => 0 });
+  for (let i = 0; i < 3; i++) await a.write(ask, () => {});
+  assert.deepEqual(used, ['k1', 'k2', 'k2', 'k2']);
+  const none = createAssistant({ keys: ['x', 'y'], fetchFn: async () => new Response('', { status: 429 }) });
+  await assert.rejects(none.write(ask, () => {}), (e) => e.status === 429);
 });
 
 test('writing requests go to the assistant; navigation and edits stay local', () => {

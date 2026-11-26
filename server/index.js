@@ -196,12 +196,12 @@ export async function handler(req, res) {
       try {
         const stop = await assistant.write(messages, (t) => { start(); res.write(t); }, abort.signal);
         start();
-        if (stop === 'refusal') res.write('\nThe assistant cannot help with that request.');
-        if (stop === 'max_tokens') res.write('\n[Cut off because it was too long. Ask for it in smaller parts.]');
+                if (stop === 'length') res.write('\n[Cut off because it was too long. Ask for it in smaller parts.]');
         return res.end();
       } catch (e) {
         console.error('assistant failed', e.status || '', e.name);
         if (res.headersSent) return res.end('\n[The answer was interrupted. Please try again.]');
+        if (e.status === 429) return send(res, 429, { error: 'The free AI allowance is used up for the moment. Please try again in a few minutes.' });
         return send(res, 502, { error: 'The AI service did not answer. Please try again in a moment.' });
       }
     }
