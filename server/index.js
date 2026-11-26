@@ -53,7 +53,7 @@ function origin(req) {
 
 function send(res, code, body, type = 'application/json', extra = {}) {
   res.writeHead(code, { 'content-type': type, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer',
-    'x-frame-options': 'DENY', 'permissions-policy': 'camera=(), microphone=(), geolocation=(self)', 'content-security-policy': CSP, ...extra });
+    'x-frame-options': 'DENY', 'permissions-policy': 'camera=(), microphone=(self), geolocation=(self)', 'content-security-policy': CSP, ...extra });
   res.end(typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body));
 }
 function readBody(req, max) {

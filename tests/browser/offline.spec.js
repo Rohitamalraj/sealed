@@ -6,6 +6,12 @@ test('pages load, explain locking, and refuse to seal without a deployed contrac
     const r = await request.get(path);
     expect(r.status(), path).toBe(200);
     expect(r.headers()['content-security-policy']).toContain("frame-ancestors 'none'");
+    // The app records voice notes and asks for location, so its own policy must permit both
+    // for itself. microphone=() silently blocked recording before the user was ever asked.
+    const pp = r.headers()['permissions-policy'];
+    expect(pp, path).toContain('microphone=(self)');
+    expect(pp, path).toContain('geolocation=(self)');
+    expect(pp, path).toContain('camera=()');
   }
   await page.goto('/app#seal');
   await expect(page.locator('#view-seal')).toBeVisible();
