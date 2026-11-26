@@ -1,8 +1,9 @@
 import { $, api, config, el, toast, utcText, istText, localText, countdown, bytesText, short, shareButtons, whatsappUrl, mailtoUrl, copy, plainLog, plainAlert } from '/common.js';
 import { encryptFile, splitKey, wrapPart, randomBytes, toB64url, newHolderKey, qrSvg, MAX_FILE_BYTES } from '/assets/sealed.js';
+import { SECTORS, bySector, formValues } from '/lib/playbooks.js';
 
 // ---------- navigation ----------
-const VIEWS = { overview: 'HOME', seal: 'LOCK A FILE', seals: 'MY LOCKED FILES', exam: 'EXAM PAPERS', message: 'LIVE CHAT', plans: 'PLANS' };
+const VIEWS = { overview: 'HOME', seal: 'LOCK A FILE', seals: 'MY LOCKED FILES', exam: 'TRACE A LEAK', message: 'LIVE CHAT', plans: 'PLANS' };
 const EXPLORER = (await config()).explorer;
 function showView(view, focus = false) {
   if (!VIEWS[view]) view = 'overview';
@@ -133,6 +134,64 @@ $('file').onchange = () => {
   $('fileInfo').textContent = f ? `${f.name} · ${f.type || 'unknown type'} · ${bytesText(f.size)}${f.size > MAX_FILE_BYTES ? ' · too large (100 MB max)' : ''}` : 'Nothing chosen.';
   if (f && !$('label').value) $('label').value = f.name.replace(/\.[^.]+$/, '').slice(0, 120);
 };
+
+// ---------- start from a real situation ----------
+// A blank form makes everyone reach for the one example in their head (usually an exam), so the
+// picker below offers the working scenarios that company staff, officials, solicitors, HR and
+// teachers actually have, and fills the whole form for whichever one is picked.
+let pbSector = SECTORS[0].id, pbSelected = null;
+function applyPlaybook(p) {
+  pbSelected = p;
+  const v = formValues(p);
+  $('label').value = v.label;
+  document.querySelector(`input[name=mode][value="${v.mode}"]`).checked = true; mode = v.mode;
+  document.querySelector(`input[name=unlock][value="${v.unlock}"]`).checked = true; unlock = v.unlock;
+  if (v.mode === 'split') { $('n').value = v.n; $('k').value = v.k; }
+  syncFlow();
+  if (v.mode === 'split' && v.holders.length) {
+    const rows = [...$('holders').children];
+    v.holders.forEach((name, i) => { if (rows[i]) rows[i].querySelector('.h-label').value = name; });
+  }
+  if (v.unlock === 'time' && v.leadMinutes) setUnlockIn(v.leadMinutes);
+  renderPlaybookDetail(p);
+  $('sealTitle').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  $('fileInfo').scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+function renderPlaybookDetail(p) {
+  const box = $('pbDetail');
+  if (!p) { box.classList.add('hidden'); box.replaceChildren(); return; }
+  box.classList.remove('hidden');
+  const setup = p.mode === 'split'
+    ? (p.unlock === 'merge' ? `Key split ${p.k} of ${p.n} · opens when enough parts are merged` : `Key split ${p.k} of ${p.n} · opens after the time, once enough agree`)
+    : 'One recipient · opens on time';
+  box.replaceChildren(
+    el('p', { class: 'pb-role', text: p.role }),
+    el('h3', { text: p.title }),
+    el('p', { class: 'pb-setup mono', text: setup }),
+    el('p', { class: 'pb-why', text: p.why }),
+    el('p', { class: 'field-note', text: 'Filled in below. Change anything you like before you lock it.' }),
+  );
+}
+function renderPlaybookGrid() {
+  $('pbGrid').replaceChildren(...bySector(pbSector).map((p) => {
+    const btn = el('button', { type: 'button', class: 'pb-card' + (pbSelected?.id === p.id ? ' on' : '') },
+      el('span', { class: 'pb-card-role', text: p.role }),
+      el('span', { class: 'pb-card-title', text: p.title }));
+    btn.onclick = () => { applyPlaybook(p); renderPlaybookGrid(); };
+    return btn;
+  }));
+}
+$('pbSectors').replaceChildren(...SECTORS.map((s) => {
+  const btn = el('button', { type: 'button', class: 'pb-sector' + (s.id === pbSector ? ' on' : ''), role: 'tab', 'aria-selected': String(s.id === pbSector) });
+  btn.textContent = s.name;
+  btn.onclick = () => {
+    pbSector = s.id;
+    for (const b of $('pbSectors').children) { b.classList.toggle('on', b.textContent === s.name); b.setAttribute('aria-selected', String(b.textContent === s.name)); }
+    renderPlaybookGrid();
+  };
+  return btn;
+}));
+renderPlaybookGrid();
 config().then((c) => { if (c.createTokenRequired) { $('createToken').classList.remove('hidden'); $('createTokenLabel').classList.remove('hidden'); } });
 
 $('sealForm').onsubmit = async (e) => {

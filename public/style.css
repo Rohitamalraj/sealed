@@ -915,3 +915,30 @@ h1, .lp-h2, .lp-display-2 { text-wrap: balance; }
 
 /* The decoded instruction table on the proof page. */
 .proof-table .small-ink { font-size: .78rem; color: var(--muted); }
+
+/* ---------- playbook picker: start-from-your-situation card on the lock-a-file view ---------- */
+.playbook-card { border-color: var(--line); }
+.playbook-sectors { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
+.pb-sector { min-height: 34px; padding: 0 14px; font-size: .68rem; text-transform: uppercase; letter-spacing: .05em; border: 1px solid var(--line); border-radius: 999px; background: var(--panel-2); color: var(--soft-ink); cursor: pointer; }
+.pb-sector:hover { border-color: var(--muted); }
+.pb-sector.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+.playbook-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; margin-bottom: 4px; }
+.pb-card { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; text-align: left; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); cursor: pointer; min-height: 0; }
+.pb-card:hover { border-color: var(--muted); }
+.pb-card.on { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); background: var(--panel-2); }
+.pb-card-role { font-size: .66rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.pb-card-title { font-family: var(--sans); font-size: .92rem; line-height: 1.35; color: var(--ink); white-space: normal; }
+.playbook-detail { margin-top: 16px; padding: 16px 18px; border: 1px solid var(--line); border-left: 3px solid var(--ink); border-radius: var(--radius); background: var(--panel-2); }
+.pb-role { font-size: .68rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 2px; }
+.playbook-detail h3 { margin: 0 0 8px; text-transform: none; font-family: var(--sans); font-size: 1.05rem; letter-spacing: 0; font-weight: 600; }
+.pb-setup { color: var(--soft-ink); margin: 0 0 8px; }
+.pb-why { color: var(--soft-ink); margin: 0 0 6px; max-width: 64ch; }
+@media (max-width: 560px) {
+  .playbook-grid { grid-template-columns: 1fr; }
+}
+
+/* Worked-example chips above the document box. */
+.ex-row { display: inline-flex; flex-wrap: wrap; gap: 6px; margin-left: 4px; }
+.ex-row .chip { min-height: 30px; padding: 0 12px; font-size: .78rem; border-radius: 999px; background: transparent; color: var(--ink); border: 1px solid var(--line); }
+.ex-row .chip:hover:not(:disabled) { background: var(--ink); color: #fff; }
+.ex-row .chip.on { background: var(--ink); color: #fff; }

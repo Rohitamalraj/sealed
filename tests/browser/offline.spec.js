@@ -52,3 +52,28 @@ test('exam mode: setter, auditor and investigator in the browser', async ({ page
   await expect(page.locator('#view-seal')).toBeVisible();
   await expect(page.locator('#fileInfo')).toContainText('Unit test - copy 1.txt');
 });
+
+test('playbook picker fills the whole form for a non-exam professional scenario', async ({ page }) => {
+  const errors = []; page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/app#seal');
+  await expect(page.locator('#view-seal')).toBeVisible();
+
+  // The sectors cover professional work, not just the one exam example.
+  const sectors = await page.locator('.pb-sector').allTextContents();
+  expect(sectors).toEqual(expect.arrayContaining(['Company and finance', 'Government and public bodies', 'Legal', 'HR and people']));
+
+  await page.click('.pb-sector:has-text("Legal")');
+  await page.click('.pb-card:has-text("Will, read only when the executors agree")');
+
+  await expect(page.locator('input[name=mode]:checked')).toHaveValue('split');
+  await expect(page.locator('input[name=unlock]:checked')).toHaveValue('merge');
+  await expect(page.locator('#label')).toHaveValue('Last will and testament');
+  await expect(page.locator('#n')).toHaveValue('3');
+  await expect(page.locator('#k')).toHaveValue('2');
+  const names = await page.locator('.h-label').evaluateAll((els) => els.slice(0, 3).map((e) => e.value));
+  expect(names).toEqual(['Executor', 'Solicitor', 'Second executor']);
+  await expect(page.locator('#pbDetail')).toBeVisible();
+  await expect(page.locator('#pbDetail')).toContainText('A will has no deadline');
+
+  expect(errors).toEqual([]);
+});
