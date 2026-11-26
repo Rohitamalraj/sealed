@@ -45,7 +45,7 @@ Contracts, quarterly results, tender bids, government orders, wills and exam pap
 8. **One copy per recipient, with leak tracing.** The same document is issued to each recipient in a different item order and wording, all on your device and with no AI. If a copy leaks, paste the leaked text in and Sealed ranks which recipient it came from, and the report's SHA-256 can be written to the seal with `RecordAlert`. Works for a government order going to several departments, a policy draft out for comment, tender documents per bidder, board papers per director, or an exam paper per centre.
 9. **Premium in SOL.** The `Subscribe` instruction moves `price × months` SOL to the program's config account and extends a per-wallet plan account.
 
-A helper on every page answers questions, takes you to the right screen and applies simple edits in the editor. It follows fixed rules in the browser; it is not an AI service and sends nothing anywhere.
+A chat helper on every page takes you to the right screen and applies simple edits in the editor using fixed rules in the browser. When the site has an `ANTHROPIC_API_KEY`, it also writes new text (a question paper, a letter, an office order) with Claude, with Copy and Insert buttons. Only what is typed into the chat is sent to Anthropic, never documents, files or keys, so do not paste confidential material into it. Requests are limited per visitor and per day (`AI_PER_HOUR`, `AI_PER_DAY`).
 
 ## Check it without trusting us
 

@@ -7,14 +7,18 @@ const h = (tag, attrs = {}, ...kids) => {
 };
 const inApp = () => !!document.getElementById('view-write');
 const view = () => (inApp() ? location.hash.slice(1) || 'overview' : location.pathname.replace(/^\//, '') || 'home');
-const ctx = () => ({ page: inApp() ? 'app' : view(), view: view(), editor: inApp() && view() === 'write' && !!window.sealedEditor });
+let ai = false;
+const history = [];
+const ctx = () => ({ ai, page: inApp() ? 'app' : view(), view: view(), editor: inApp() && view() === 'write' && !!window.sealedEditor });
 
 const fab = h('button', { class: 'helper-fab', type: 'button', 'aria-label': 'Chat help: open the Sealed helper', 'aria-expanded': 'false', text: '💬 Chat help' });
+const note = h('span', { text: 'Runs on this page · no AI service' });
+fetch('/api/config').then((r) => r.json()).then((c) => { ai = c.ai === true; if (ai) note.textContent = 'AI writing on · requests go to Claude'; }).catch(() => {});
 const log = h('div', { class: 'helper-log', role: 'log', 'aria-live': 'polite' });
-const input = h('input', { class: 'helper-in', placeholder: 'Ask, or tell me what to edit…', 'aria-label': 'Message the helper', maxlength: '300' });
+const input = h('input', { class: 'helper-in', placeholder: 'Ask, write, or edit…', 'aria-label': 'Message the helper', maxlength: '4000' });
 const form = h('form', { class: 'helper-form' }, input, h('button', { type: 'submit', text: 'Send' }));
 const panel = h('section', { class: 'helper-panel hidden', role: 'dialog', 'aria-label': 'Sealed helper' },
-  h('header', { class: 'helper-head' }, h('b', { text: 'Sealed helper' }), h('span', { text: 'Runs on this page · no AI service' }), h('button', { type: 'button', class: 'helper-x', 'aria-label': 'Close', text: '×', onclick: () => toggle(false) })),
+  h('header', { class: 'helper-head' }, h('b', { text: 'Sealed helper' }), note, h('button', { type: 'button', class: 'helper-x', 'aria-label': 'Close', text: '×', onclick: () => toggle(false) })),
   log, form);
 document.body.append(fab, panel);
 
@@ -67,9 +71,41 @@ function applyEdit(e) {
 }
 const escape = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
+let busy = false;
+const toHtml = (t) => t.trim().split(/\n{2,}/).map((p) => `<p>${escape(p).replace(/\n/g, '<br>')}</p>`).join('');
+
+function resultButtons(msg, text) {
+  const copy = h('button', { type: 'button', text: 'Copy', onclick: async () => { try { await navigator.clipboard.writeText(text); copy.textContent = 'Copied'; } catch { copy.textContent = 'Select the text to copy'; } } });
+  const insert = h('button', { type: 'button', text: 'Insert into document', onclick: () => {
+    if (inApp() && window.sealedEditor) { location.hash = 'write'; setTimeout(() => { window.sealedEditor.insert(toHtml(text)); insert.textContent = 'Inserted'; }, 80); }
+    else { try { sessionStorage.setItem('sealed:insert', text); } catch { return; } location.href = '/app#write'; }
+  } });
+  msg.append(h('div', { class: 'helper-acts' }, copy, insert));
+}
+
+async function write(text) {
+  busy = true;
+  history.push({ role: 'user', content: text });
+  say('bot', 'Writing…');
+  const msg = log.lastElementChild, p = msg.firstElementChild;
+  let out = '';
+  try {
+    const r = await fetch('/api/assistant', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ messages: history.slice(-8) }) });
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'The assistant is unavailable.');
+    const reader = r.body.getReader(), dec = new TextDecoder();
+    for (;;) { const { done, value } = await reader.read(); if (done) break; out += dec.decode(value, { stream: true }); p.textContent = out; log.scrollTop = log.scrollHeight; }
+    if (!out.trim()) throw new Error('No answer came back. Please try again.');
+    history.push({ role: 'assistant', content: out });
+    resultButtons(msg, out); log.scrollTop = log.scrollHeight;
+  } catch (e) { history.pop(); p.textContent = e.message; }
+  finally { busy = false; }
+}
+
 function send(text) {
+  if (busy) return;
   say('me', text);
   const r = reply(text, ctx());
+  if (r.ai) return void write(text);
   const done = r.edit ? applyEdit(r.edit) : null;
   if (r.auto?.tpl) openTemplate(r.auto.tpl);
   say('bot', done || r.text || 'Done.', r.auto ? [] : r.actions);
@@ -84,7 +120,9 @@ function toggle(open = panel.classList.contains('hidden')) {
   }
 }
 fab.onclick = () => toggle();
-form.onsubmit = (e) => { e.preventDefault(); const t = input.value.trim(); if (t) { input.value = ''; send(t); } };
+form.onsubmit = (e) => { e.preventDefault(); const t = input.value.trim(); if (t && !busy) { input.value = ''; send(t); } };
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && !panel.classList.contains('hidden')) toggle(false); });
 
+// Text chosen with "Insert into document" on another page is added once the editor is ready.
+if (inApp()) addEventListener('load', () => { try { const t = sessionStorage.getItem('sealed:insert'); if (t && window.sealedEditor) { sessionStorage.removeItem('sealed:insert'); window.sealedEditor.insert(toHtml(t)); } } catch {} });
 document.head.append(h('link', { rel: 'stylesheet', href: '/helper.css' }));

@@ -116,3 +116,18 @@ test('the helper is on every page and navigates', async ({ page }) => {
   await expect(page).toHaveURL(/\/app#write$/);
   await expect(page.locator('#editor')).toContainText('Maximum marks');
 });
+
+test('the chat writes text, then inserts it into the document without running markup', async ({ page }) => {
+  await page.route('**/api/config', async (route) => { const r = await route.fetch(); await route.fulfill({ json: { ...(await r.json()), ai: true } }); });
+  await page.route('**/api/assistant', (route) => route.fulfill({ contentType: 'text/plain', body: 'Science - Class 8\n\n1. Define force.\n<img src=x onerror=alert(1)>' }));
+  await page.goto('/app#write');
+  await page.click('.helper-fab');
+  await expect(page.locator('.helper-head')).toContainText('requests go to Claude');
+  await page.fill('.helper-in', 'create a question paper for class 8 science');
+  await page.press('.helper-in', 'Enter');
+  await expect(page.locator('.helper-msg.bot').last()).toContainText('1. Define force.');
+  await expect(page.locator('.helper-acts button:has-text("Copy")')).toBeVisible();
+  await page.click('.helper-acts button:has-text("Insert into document")');
+  await expect(page.locator('#editor')).toContainText('1. Define force.');
+  await expect(page.locator('#editor img')).toHaveCount(0);
+});

@@ -12,6 +12,7 @@ import { openSealStore, openCloudStore, escrowKey, sealBox, openBox } from './se
 import { createKv, limited as kvLimited } from './kv.js';
 import { createChat } from './chat.js';
 import { createPlans, planLimits } from './plans.js';
+import { createAssistant, cleanMessages } from './assistant.js';
 import { handleUpload } from '@vercel/blob/client';
 import { createAlerts, createGeo, createNotifier } from './alerts.js';
 import { createChallenges, verifyProof, validAccountId } from './walletAuth.js';
@@ -77,6 +78,8 @@ const sha256 = (b) => createHash('sha256').update(b).digest('hex');
 // ---------- rate limits (shared across instances when Redis is configured) ----------
 const limited = (key, max, windowMs) => kvLimited(kv, key, max, windowMs);
 const chat = createChat({ kv });
+const assistant = createAssistant();
+const AI_PER_HOUR = Number(process.env.AI_PER_HOUR || 15), AI_PER_DAY = Number(process.env.AI_PER_DAY || 200);
 const MAX_UPLOAD = Number(process.env.SEAL_MAX_FILE_MB || 100) * 1024 * 1024;
 
 // ---------- seal validation ----------
@@ -183,7 +186,26 @@ export async function handler(req, res) {
       if (req.headers.origin && req.headers.origin !== (process.env.PUBLIC_ORIGIN || origin(req))) return send(res, 403, { error: 'Unexpected request origin' });
     }
 
-    if (p === '/api/config') return send(res, 200, { network: chain.config.network, contract: chain.config.contract, operator: chain.config.ops,
+    if (p === '/api/assistant' && req.method === 'POST') {
+      if (!assistant.enabled) return send(res, 503, { error: 'AI writing is not switched on for this site yet.' });
+      const messages = cleanMessages((await readJson(req, 64_000)).messages);
+      if (await limited('ai|' + ip, AI_PER_HOUR, 3600_000)) return send(res, 429, { error: `You have reached ${AI_PER_HOUR} AI requests this hour. Please try again later.` });
+      if (await limited('ai-all', AI_PER_DAY, 86400_000)) return send(res, 429, { error: 'The AI writing limit for today is used up. Templates in the editor still work.' });
+      const abort = new AbortController(); res.on('close', () => abort.abort());
+      const start = () => { if (!res.headersSent) res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' }); };
+      try {
+        const stop = await assistant.write(messages, (t) => { start(); res.write(t); }, abort.signal);
+        start();
+        if (stop === 'refusal') res.write('\nThe assistant cannot help with that request.');
+        if (stop === 'max_tokens') res.write('\n[Cut off because it was too long. Ask for it in smaller parts.]');
+        return res.end();
+      } catch (e) {
+        console.error('assistant failed', e.status || '', e.name);
+        if (res.headersSent) return res.end('\n[The answer was interrupted. Please try again.]');
+        return send(res, 502, { error: 'The AI service did not answer. Please try again in a moment.' });
+      }
+    }
+    if (p === '/api/config') return send(res, 200, { ai: assistant.enabled, network: chain.config.network, contract: chain.config.contract, operator: chain.config.ops,
       rpcUrls: chain.config.rpcUrls, explorer: chain.config.explorer, singleModeAvailable: Boolean(escrow), createTokenRequired: Boolean(process.env.SEAL_CREATE_TOKEN),
       upload: CLOUD ? 'blob' : 'direct', maxFileMb: MAX_UPLOAD / 1048576, storageReady: !ON_VERCEL || CLOUD,
       plans: { contract: plans.contract, limits: LIMITS } });
