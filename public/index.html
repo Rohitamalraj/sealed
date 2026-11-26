@@ -13,6 +13,7 @@
     <a class="brand" href="/"><img class="brand-logo" src="/logo.svg" alt="" width="34" height="34"><span><span class="brand-mark">Sealed</span><span class="brand-sub">files that open on time</span></span></a>
     <nav class="workspace-nav" aria-label="Main menu">
       <button data-view="overview" aria-current="page"><span class="nav-number">⌂</span> Home</button>
+      <button data-view="write"><span class="nav-number">✎</span> Write a document</button>
       <button data-view="seal"><span class="nav-number">1</span> Lock a file</button>
       <button data-view="seals"><span class="nav-number">2</span> My files</button>
       <button data-view="exam"><span class="nav-number">3</span> Trace a leak</button>
@@ -39,6 +40,35 @@
           <ol class="flow"><li><b>1. Choose any file</b><span>Photo, video, audio or document. It is encrypted on your own device. We never see the real file.</span></li><li><b>2. One person or split</b><span>Send it to one person, or split the key into parts for several people.</span></li><li><b>3. Time or merge</b><span>It opens on a date and time, or only when enough parts are merged.</span></li><li><b>4. Share and open</b><span>Send the link by WhatsApp, email or QR. Early attempts are refused and recorded on Solana.</span></li></ol></section>
         <section class="panel"><h2 class="panel-title">Blocked so far</h2><div class="info-list" id="oInfo"></div></section>
       </div>
+    </section>
+
+    <section id="view-write" class="workspace-view hidden" aria-labelledby="writeTitle">
+      <div class="page-title"><p class="eyebrow">Write a document</p><h1 id="writeTitle" tabindex="-1">Write it here, then lock it.</h1><p>A full editor for any job: board resolutions, office orders, tender bids, wills, offer letters, question papers, press releases. Start from a template for your work, write and format it, then lock it in one click with the right recipients already set. It stays on your device until you lock it.</p></div>
+      <section class="card">
+        <h2>Start from a template</h2>
+        <div class="playbook-sectors" id="tplSectors" role="tablist" aria-label="Template sector"></div>
+        <div class="tpl-row" id="tplGrid"></div>
+      </section>
+      <section class="card editor-card">
+        <div class="ed-top"><input id="docName" class="ed-name" maxlength="120" value="Untitled document" aria-label="Document name"><span class="field-note" id="edSaved">Saved on this device</span></div>
+        <div class="ed-toolbar" id="edToolbar" role="toolbar" aria-label="Formatting">
+          <span class="ed-group"><button data-cmd="undo" title="Undo (Ctrl+Z)">↶</button><button data-cmd="redo" title="Redo (Ctrl+Y)">↷</button></span>
+          <span class="ed-group"><select id="edBlock" title="Style" aria-label="Paragraph style"><option value="P">Normal</option><option value="H1">Heading 1</option><option value="H2">Heading 2</option><option value="H3">Heading 3</option><option value="BLOCKQUOTE">Quote</option><option value="PRE">Code</option></select>
+            <select id="edFont" title="Font" aria-label="Font"><option value="">Default font</option><option>Georgia</option><option>Times New Roman</option><option>Arial</option><option>Calibri</option><option>Courier New</option></select>
+            <select id="edSize" title="Font size" aria-label="Font size"><option value="">Size</option><option value="2">Small</option><option value="3">Normal</option><option value="4">Large</option><option value="5">Larger</option><option value="6">Huge</option></select></span>
+          <span class="ed-group"><button data-cmd="bold" title="Bold (Ctrl+B)"><b>B</b></button><button data-cmd="italic" title="Italic (Ctrl+I)"><i>I</i></button><button data-cmd="underline" title="Underline (Ctrl+U)"><u>U</u></button><button data-cmd="strikeThrough" title="Strikethrough"><s>S</s></button><button data-cmd="subscript" title="Subscript">x₂</button><button data-cmd="superscript" title="Superscript">x²</button>
+            <label class="ed-color" title="Text colour">A<input type="color" id="edColor" value="#b42318" aria-label="Text colour"></label><label class="ed-color hl" title="Highlight">▮<input type="color" id="edHilite" value="#fff59d" aria-label="Highlight colour"></label></span>
+          <span class="ed-group"><button data-cmd="justifyLeft" title="Align left">⇤</button><button data-cmd="justifyCenter" title="Centre">≡</button><button data-cmd="justifyRight" title="Align right">⇥</button><button data-cmd="justifyFull" title="Justify">☰</button></span>
+          <span class="ed-group"><button data-cmd="insertUnorderedList" title="Bullets">• List</button><button data-cmd="insertOrderedList" title="Numbering">1. List</button><button data-cmd="outdent" title="Decrease indent">⇠</button><button data-cmd="indent" title="Increase indent">⇢</button></span>
+          <span class="ed-group"><button data-act="link" title="Insert link">Link</button><button data-act="table" title="Insert table">Table</button><button data-act="hr" title="Page line">―</button><button data-act="date" title="Insert today's date">Date</button><button data-act="sign" title="Insert signature block">Signature</button><button data-cmd="removeFormat" title="Clear formatting">Clear</button></span>
+          <span class="ed-group"><button data-act="find" title="Find and replace (Ctrl+H)">Find</button><button data-act="print" title="Print or save as PDF">Print/PDF</button><button data-act="docx" title="Download for Microsoft Word">Word</button><button data-act="txt" title="Download as plain text">.txt</button><button data-act="open" title="Open a .txt, .html or .doc file">Open</button><input type="file" id="edOpen" accept=".txt,.html,.htm,.doc,.md" hidden></span>
+        </div>
+        <div class="ed-find hidden" id="edFind"><input id="edFindIn" placeholder="Find"><input id="edReplIn" placeholder="Replace with"><button type="button" id="edFindNext" class="secondary">Find next</button><button type="button" id="edReplAll" class="secondary">Replace all</button><span class="field-note" id="edFindMsg"></span></div>
+        <div class="ed-page-wrap"><article id="editor" class="ed-page" contenteditable="true" spellcheck="true" aria-label="Document"></article></div>
+        <div class="ed-status"><span id="edCount">0 words</span><span id="edTpl"></span></div>
+        <div class="row"><button type="button" id="edLock" class="big-btn">Lock this document →</button><button type="button" id="edTrace" class="secondary">Make traceable copies</button></div>
+        <p class="field-note">"Lock this document" saves it as a file and opens the lock form with the right setup for this template. "Make traceable copies" sends the text to Trace a leak.</p>
+      </section>
     </section>
 
     <section id="view-seal" class="workspace-view hidden" aria-labelledby="sealTitle">
@@ -196,5 +226,7 @@
 <script type="module" src="/exam-ui.js"></script>
 <script type="module" src="/message-ui.js"></script>
 <script type="module" src="/plans-ui.js"></script>
+<script type="module" src="/editor.js"></script>
+<script type="module" src="/helper.js"></script>
 </body>
 </html>

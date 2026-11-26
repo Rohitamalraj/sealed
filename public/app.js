@@ -1,9 +1,9 @@
 import { $, api, config, el, toast, utcText, istText, localText, countdown, bytesText, short, shareButtons, whatsappUrl, mailtoUrl, copy, plainLog, plainAlert } from '/common.js';
 import { encryptFile, splitKey, wrapPart, randomBytes, toB64url, newHolderKey, qrSvg, MAX_FILE_BYTES } from '/assets/sealed.js';
-import { SECTORS, bySector, formValues } from '/lib/playbooks.js';
+import { SECTORS, PLAYBOOKS, bySector, formValues } from '/lib/playbooks.js';
 
 // ---------- navigation ----------
-const VIEWS = { overview: 'HOME', seal: 'LOCK A FILE', seals: 'MY LOCKED FILES', exam: 'TRACE A LEAK', message: 'LIVE CHAT', plans: 'PLANS' };
+const VIEWS = { overview: 'HOME', write: 'WRITE A DOCUMENT', seal: 'LOCK A FILE', seals: 'MY LOCKED FILES', exam: 'TRACE A LEAK', message: 'LIVE CHAT', plans: 'PLANS' };
 const EXPLORER = (await config()).explorer;
 function showView(view, focus = false) {
   if (!VIEWS[view]) view = 'overview';
@@ -393,3 +393,15 @@ renderOverview(); tickNext(); setInterval(tickNext, 1000); setInterval(() => !do
 // Initial view last, after every module-level binding above exists.
 showView(location.hash.slice(1));
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+
+// A document written in the editor arrives as a file, with the lock setup its template suggests.
+addEventListener('sealed:lock-document', (e) => {
+  const { file, playbook } = e.detail;
+  const dt = new DataTransfer(); dt.items.add(file); $('file').files = dt.files;
+  location.hash = 'seal';
+  const p = PLAYBOOKS.find((x) => x.id === playbook);
+  if (p) applyPlaybook(p);
+  $('label').value = file.name.replace(/\.[^.]+$/, '').slice(0, 120);
+  $('file').onchange();
+  toast(`"${file.name}" is ready to lock. Check the recipients and tap Lock.`, 6000);
+});

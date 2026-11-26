@@ -59,11 +59,11 @@ test('playbook picker fills the whole form for a non-exam professional scenario'
   await expect(page.locator('#view-seal')).toBeVisible();
 
   // The sectors cover professional work, not just the one exam example.
-  const sectors = await page.locator('.pb-sector').allTextContents();
+  const sectors = await page.locator('#pbSectors .pb-sector').allTextContents();
   expect(sectors).toEqual(expect.arrayContaining(['Company and finance', 'Government and public bodies', 'Legal', 'HR and people']));
 
-  await page.click('.pb-sector:has-text("Legal")');
-  await page.click('.pb-card:has-text("Will, read only when the executors agree")');
+  await page.click('#pbSectors .pb-sector:has-text("Legal")');
+  await page.click('#pbGrid .pb-card:has-text("Will, read only when the executors agree")');
 
   await expect(page.locator('input[name=mode]:checked')).toHaveValue('split');
   await expect(page.locator('input[name=unlock]:checked')).toHaveValue('merge');
@@ -76,4 +76,43 @@ test('playbook picker fills the whole form for a non-exam professional scenario'
   await expect(page.locator('#pbDetail')).toContainText('A will has no deadline');
 
   expect(errors).toEqual([]);
+});
+
+test('editor writes from a template, the helper edits it, and it hands over to the lock form', async ({ page }) => {
+  const errors = []; page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/app#write');
+  await expect(page.locator('#view-write')).toBeVisible();
+  await page.click('#tplSectors .pb-sector:has-text("Legal")');
+  await page.click('.tpl-card:has-text("Last will")');
+  await expect(page.locator('#editor h1')).toHaveText('Last Will and Testament');
+  await expect(page.locator('#docName')).toHaveValue('Last will and testament');
+
+  await page.click('.helper-fab');
+  await page.fill('.helper-in', 'replace [full name] with Asha Rao');
+  await page.press('.helper-in', 'Enter');
+  await expect(page.locator('.helper-msg.bot').last()).toContainText('Replaced 1 time');
+  await expect(page.locator('#editor')).toContainText('I, Asha Rao, of');
+  await page.fill('.helper-in', 'find placeholders');
+  await page.press('.helper-in', 'Enter');
+  await expect(page.locator('.helper-msg.bot').last()).toContainText('[address]');
+
+  await page.click('#edLock');
+  await expect(page.locator('#view-seal')).toBeVisible();
+  await expect(page.locator('#fileInfo')).toContainText('Last will and testament.doc');
+  await expect(page.locator('input[name=unlock]:checked')).toHaveValue('merge');
+  await expect(page.locator('#n')).toHaveValue('3');
+  expect(errors).toEqual([]);
+});
+
+test('the helper is on every page and navigates', async ({ page }) => {
+  for (const path of ['/', '/verify', '/proof', '/explorer']) {
+    await page.goto(path);
+    await expect(page.locator('.helper-fab'), path).toBeVisible();
+  }
+  await page.click('.helper-fab');
+  await page.fill('.helper-in', 'I am a teacher');
+  await page.press('.helper-in', 'Enter');
+  await page.click('.helper-acts button:has-text("Question paper")');
+  await expect(page).toHaveURL(/\/app#write$/);
+  await expect(page.locator('#editor')).toContainText('Maximum marks');
 });
