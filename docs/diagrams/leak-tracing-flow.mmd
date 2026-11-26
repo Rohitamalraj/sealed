@@ -1,0 +1,22 @@
+flowchart TD
+  A["Issuer writes the original document<br/>numbered items, any domain"] --> P["parse: items, options, marked answer"]
+  P --> B["setVersions: one copy per recipient<br/>item order, option order, wording"]
+  B --> C["audit: fairness check<br/>same items, options and answers in every copy"]
+  C --> D["Each recipient's copy locked with Lock a file<br/>time mode, or K of N key holders"]
+  D --> E["CreateSeal registers the fingerprint and release time on Solana"]
+  E --> F["Private link sent to each recipient"]
+  F --> G["Copy opens at its moment; early attempts refused and logged on-chain"]
+  G --> H{"A copy leaks?"}
+  H -->|"retyped or pasted text"| I["investigate: compare item order and wording clues"]
+  I --> J["Likely recipient with a confidence score<br/>or 'not enough text'"]
+  J --> K["Report downloaded; its SHA-256 can be recorded on Solana<br/>RecordAlert kind leak_report"]
+  H -->|"photo of the document"| X["Not supported: no OCR"]
+  subgraph R["Who the recipients are"]
+    R1["Government order: each department"]
+    R2["Policy draft: each consultee"]
+    R3["Tender: each bidder"]
+    R4["Board papers: each director"]
+    R5["Embargoed release: each journalist"]
+    R6["Exam paper: each centre"]
+  end
+  B -.-> R
