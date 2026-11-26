@@ -20,22 +20,32 @@ Built for the **Best App Overall on Solana** track.
 
 The full deployment record (program, config account, operator, deploy and init transactions) is in [`docs/SEALED-DEPLOYMENT.json`](docs/SEALED-DEPLOYMENT.json), written by `npm run solana:init`.
 
+## See the program say no
+
+Both transactions are the same file on devnet, locked through the live site:
+
+1. [**Opened too early: refused**](https://explorer.solana.com/tx/kWszwQ3cVnHdC6atuQCv3oB2yTkHwahGW5S5twxNnkM7DPEwMbCo9Vz54jNzzT4B9a4JjN4YX68mLhCybxBFCfp?cluster=devnet). The program logs the refusal and keeps it on the seal account.
+2. [**Opened after the unlock time: allowed**](https://explorer.solana.com/tx/3fRAHo5TB3QPPwe151Vnc2L4b9LRagtuZU6c8oLGctnGFoVZx5zCjpRCjheKoVWZAuTCD1AFqNSvGLzjfS5HaNYk?cluster=devnet).
+
 ## The problem
 
 Contracts, quarterly results, tender bids, government orders, wills and exam papers all have one thing in common: they must stay unread until a set moment, or until several people agree. Today they travel as email attachments and shared-drive links. Anyone who holds the file can open it early and forward it, and nobody can prove who looked.
 
 ## What Sealed does
 
-1. **Start from your situation, not a blank form.** `lib/playbooks.js` has 20+ working setups across seven sectors (company and finance, government, legal, HR, education, media, personal) — a reserved judgment, a tender bid, board papers, a will, salary letters, a budget announcement. Pick one and the whole form fills itself in: label, mode, K-of-N, who the key holders are, and the unlock time. The point is that this reads as a tool for how professionals actually work, not as an exam-paper app with other features bolted on.
-2. **Encrypt in the browser.** Pick any photo, video, audio file or document. It is encrypted on your device (AES-256-GCM). The server only ever receives ciphertext.
-3. **Choose who gets it.** One person, or split the key between 2 to 20 people with Shamir secret sharing (any K of N can rebuild it).
-4. **Choose how it unlocks.**
+1. **Start from your situation, not a blank form.** `lib/playbooks.js` has 20+ working setups across seven sectors (company and finance, government, legal, HR, education, media, personal) — a reserved judgment, a tender bid, board papers, a will, salary letters, a budget announcement. Pick one and the whole form fills itself in: label, mode, K-of-N, who the key holders are, and the unlock time.
+2. **Write the document here.** A word-processor style editor with templates for each sector (board resolution, office order, tender bid, will, salary letter, question paper, press release and more), formatting, tables, find and replace, and Word, PDF and text export. "Lock this document" opens the lock form already set up for that kind of document. Drafts stay in your browser until you lock them.
+3. **Encrypt in the browser.** Pick any photo, video, audio file or document. It is encrypted on your device (AES-256-GCM). The server only ever receives ciphertext.
+4. **Choose who gets it.** One person, or split the key between 2 to 20 people with Shamir secret sharing (any K of N can rebuild it).
+5. **Choose how it unlocks.**
    - **On a date and time.** The Solana program compares the request with the `Clock` sysvar. Before the time it answers `early`, and the attempt is written to the seal account.
    - **Only when merged.** Nobody can open it until K people sign a `ReleasePart` transaction with their own key, and the program checks each part against the SHA-256 commitment stored at creation.
-5. **Every attempt is public.** Early opens, non-holders, wrong parts and duplicates are not reverted. They succeed as transactions with a refusal status, so the refusal itself is a permanent record on the seal account.
-6. **Private live chat.** A two-person, end-to-end encrypted chat. You can send files, voice notes, view-once messages and messages sealed until a time. A chat message's timer is held by the Sealed server, not by the Solana program — only locked *files* are enforced on-chain.
-7. **One copy per recipient, with leak tracing.** The same document is issued to each recipient in a different item order and wording, all on your device and with no AI. If a copy leaks, paste the leaked text in and Sealed ranks which recipient it came from, and the report's SHA-256 can be written to the seal with `RecordAlert`. Works for a government order going to several departments, a policy draft out for comment, tender documents per bidder, board papers per director, or an exam paper per centre.
-8. **Premium in SOL.** The `Subscribe` instruction moves `price × months` SOL to the program's config account and extends a per-wallet plan account.
+6. **Every attempt is public.** Early opens, non-holders, wrong parts and duplicates are not reverted. They succeed as transactions with a refusal status, so the refusal itself is a permanent record on the seal account.
+7. **Private live chat.** A two-person, end-to-end encrypted chat. You can send files, voice notes, view-once messages and messages sealed until a time. A chat message's timer is held by the Sealed server, not by the Solana program — only locked *files* are enforced on-chain.
+8. **One copy per recipient, with leak tracing.** The same document is issued to each recipient in a different item order and wording, all on your device and with no AI. If a copy leaks, paste the leaked text in and Sealed ranks which recipient it came from, and the report's SHA-256 can be written to the seal with `RecordAlert`. Works for a government order going to several departments, a policy draft out for comment, tender documents per bidder, board papers per director, or an exam paper per centre.
+9. **Premium in SOL.** The `Subscribe` instruction moves `price × months` SOL to the program's config account and extends a per-wallet plan account.
+
+A helper on every page answers questions, takes you to the right screen and applies simple edits in the editor. It follows fixed rules in the browser; it is not an AI service and sends nothing anywhere.
 
 ## Check it without trusting us
 
