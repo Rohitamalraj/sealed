@@ -12,7 +12,8 @@ $('genVersions').onclick = () => {
     versions = setVersions(questions, centres, title);
     $('versions').replaceChildren(...versions.map((v) => {
       const text = renderVersion(v, title);
-      return el('article', {}, el('b', { text: `Copy ${v.centre}` }), el('p', { class: 'muted', text: `Answer key: ${answerKey(v)}` }), el('pre', { text }),
+      const key = answerKey(v);
+      return el('article', {}, el('b', { text: `Copy ${v.centre}` }), ...(key ? [el('p', { class: 'muted', text: `Answer key: ${key}` })] : []), el('pre', { text }),
         el('div', { class: 'share-row' },
           el('button', { type: 'button', class: 'secondary', onclick: () => download(`${title} - copy ${v.centre}.txt`, text, 'text/plain') }, 'Download'),
           el('button', { type: 'button', onclick: () => sealVersion(title, v, text) }, 'Lock this copy')));

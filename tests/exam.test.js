@@ -99,3 +99,15 @@ test('accuracy over 20 leaked copies: at least 18 traced correctly', () => {
   }
   assert.ok(correct >= 18, `${correct} of 20 traced`);
 });
+
+test('a plain-clause document (no options anywhere) has an empty answer key', () => {
+  const ORDER = `1. All field offices shall apply the revised policy from the first day of the next quarter.
+
+2. Officers with more than three years in the present posting shall be considered first.
+
+3. Each office shall submit a compliance report within thirty days.`;
+  const questions = parseExam(ORDER);
+  assert.ok(questions.every((q) => q.options.length === 0), 'a clause has no options');
+  const versions = setVersions(questions, 3, 'Transfer policy');
+  for (const v of versions) assert.equal(answerKey(v), '', 'no options means no answer key');
+});
