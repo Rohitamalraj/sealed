@@ -18,10 +18,10 @@ test('limits come from configuration with sensible defaults', () => {
 
 test('a Premium pass identifies the account, cannot be forged and expires after 24 hours', () => {
   const { plans, tick } = setup();
-  const pass = plans.issuePass('kanth.testnet');
-  assert.equal(plans.readPass(pass), 'kanth.testnet');
+  const pass = plans.issuePass('8voZwqnd9z2ELAD86Ma4sao4H4aCA3wx99RZMF2dZEhv');
+  assert.equal(plans.readPass(pass), '8voZwqnd9z2ELAD86Ma4sao4H4aCA3wx99RZMF2dZEhv');
   const [body] = pass.split('.');
-  const forgedBody = Buffer.from(JSON.stringify({ account: 'other.testnet', exp: Date.now() * 2 })).toString('base64url');
+  const forgedBody = Buffer.from(JSON.stringify({ account: 'Fxg5scH8CjoQmP5Ky6vLVAtJZuf7cP9StWsEBFC9g12v', exp: Date.now() * 2 })).toString('base64url');
   assert.equal(plans.readPass(`${forgedBody}.${pass.split('.')[1]}`), null, 'changing the account breaks the signature');
   assert.equal(plans.readPass(`${body}.AAAA`), null);
   assert.equal(plans.readPass(''), null);
@@ -33,10 +33,10 @@ test('a Premium pass identifies the account, cannot be forged and expires after 
 
 test('Premium status is read from the contract and cached for 60 seconds', async () => {
   const { plans, tick, reads } = setup();
-  assert.equal((await plans.plan('kanth.testnet')).active, true);
-  await plans.plan('kanth.testnet'); assert.equal(reads(), 1);
-  tick(61_000); await plans.plan('kanth.testnet'); assert.equal(reads(), 2);
-  assert.equal((await setup({ active: false }).plans.plan('a.testnet')).active, false);
+  assert.equal((await plans.plan('8voZwqnd9z2ELAD86Ma4sao4H4aCA3wx99RZMF2dZEhv')).active, true);
+  await plans.plan('8voZwqnd9z2ELAD86Ma4sao4H4aCA3wx99RZMF2dZEhv'); assert.equal(reads(), 1);
+  tick(61_000); await plans.plan('8voZwqnd9z2ELAD86Ma4sao4H4aCA3wx99RZMF2dZEhv'); assert.equal(reads(), 2);
+  assert.equal((await setup({ active: false }).plans.plan('9es5PpC8Man9LVUj9kAZ4zjFTvbYrLE1aLpLMZ8TzCV1')).active, false);
 });
 
 test('Free plan: the daily limit counts per visitor and resets the next day', async () => {

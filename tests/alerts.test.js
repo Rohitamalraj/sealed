@@ -23,7 +23,7 @@ const settle = () => new Promise((r) => setTimeout(r, 50));
 test('every trigger creates an alert with a location lookup, device, IST/UTC time and an on-chain hash', async () => {
   const { store, alerts, anchored, sent } = setup();
   for (const kind of ['early_open', 'early_release', 'not_holder', 'wrong_key', 'file_tampered']) {
-    const a = await alerts.createAlert({ sealId: 'seal-abc123', kind, ip: '203.0.113.9', userAgent: UA, account: kind === 'not_holder' ? 'mallory.testnet' : null });
+    const a = await alerts.createAlert({ sealId: 'seal-abc123', kind, ip: '203.0.113.9', userAgent: UA, account: kind === 'not_holder' ? 'Fxg5scH8CjoQmP5Ky6vLVAtJZuf7cP9StWsEBFC9g12v' : null });
     assert.equal(a.kind, kind); assert.equal(a.summary, ALERT_KINDS[kind]);
     assert.equal(a.location.city, 'Chennai'); assert.equal(a.location.approximate, true);
     assert.deepEqual(a.device, { browser: 'Chrome', os: 'Android', mobile: true });
