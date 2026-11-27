@@ -1,23 +1,22 @@
-// Browser bundle for Sealed: file encryption, Shamir parts, holder signing, QR codes.
-import { Account, JsonRpcProvider, FailoverRpcProvider, KeyPair, KeyPairSigner } from 'near-api-js';
+// Browser bundle for Sealed: file encryption, Shamir parts, holder signing, public reads, QR codes.
+import { Keypair } from '@solana/web3.js';
+import bs58 from 'bs58';
 import qrcode from 'qrcode-generator';
+import { createClient, keypairSigner } from '../lib/solana.js';
 export * from '../lib/sealcrypto.js';
+export { createClient, validAddress } from '../lib/solana.js';
 
-/** A fresh holder key; the implicit account id is the hex of its public key. */
+/** A fresh holder wallet. The secret travels only inside the holder's private link. */
 export function newHolderKey() {
-  const kp = KeyPair.fromRandom('ed25519');
-  const account = [...kp.getPublicKey().data].map((b) => b.toString(16).padStart(2, '0')).join('');
-  return { account, secretKey: kp.toString() };
+  const kp = Keypair.generate();
+  return { account: kp.publicKey.toBase58(), secretKey: bs58.encode(kp.secretKey) };
 }
 
 /** Holder signs release_part with their own key. Returns { status, txHash }. */
-export async function releasePart({ rpcUrls, contract, sealId, account, secretKey, commitment }) {
-  const provider = new FailoverRpcProvider(rpcUrls.map((url) => new JsonRpcProvider({ url })));
-  const acct = new Account(account, provider, KeyPairSigner.fromSecretKey(secretKey));
-  const res = await acct.callFunctionRaw({ contractId: contract, methodName: 'release_part', args: { seal_id: sealId, part_commitment: commitment },
-    gas: 15_000_000_000_000n, deposit: 0n, waitUntil: 'EXECUTED_OPTIMISTIC' });
-  if (res.status?.Failure) throw new Error('Release transaction failed on-chain');
-  return { status: JSON.parse(atob(res.status.SuccessValue)), txHash: res.transaction.hash };
+export async function releasePart({ rpcUrls, programId, sealId, account, secretKey, commitment }) {
+  const keypair = Keypair.fromSecretKey(bs58.decode(secretKey));
+  if (keypair.publicKey.toBase58() !== account) throw new Error('This link is damaged: its key does not match its wallet');
+  return createClient({ rpcUrls, programId }).releasePart(keypairSigner(keypair), sealId, commitment);
 }
 
 /** QR code as an SVG string (no external service). */

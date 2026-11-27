@@ -1,38 +1,39 @@
-// Meteor Wallet for people who use their own named NEAR account:
-// key holders sign release_part, and viewers on an allow-list sign a NEP-413 message.
-import { setupWalletSelector, actionCreators } from '@near-wallet-selector/core';
-import { setupMeteorWallet } from '@near-wallet-selector/meteor-wallet';
+// Phantom or Solflare for people who use their own Solana wallet: trusted people sign
+// release_part, allow-listed viewers sign a message, and buyers pay for Premium.
+import { createClient, signInText } from '../lib/solana.js';
 
-let selector;
-const session = async () => (selector ||= await setupWalletSelector({ network: 'testnet', modules: [setupMeteorWallet()] }));
+const provider = () => {
+  const p = window.phantom?.solana || (window.solflare?.isSolflare ? window.solflare : null) || window.solana;
+  if (!p) throw new Error('No Solana wallet found. Install Phantom or Solflare, then reload this page.');
+  return p;
+};
+const address = (p) => (p.isConnected && p.publicKey ? p.publicKey.toString() : null);
+
 export async function connectedAccount() {
-  return (await session()).store.getState().accounts.find((a) => a.active)?.accountId || null;
+  const p = provider();
+  if (!address(p)) await p.connect({ onlyIfTrusted: true }).catch(() => {});
+  return address(p);
 }
-/** Sign in, scoped to the Sealed contract's release_part method. */
-export async function connect(contractId) {
-  const wallet = await (await session()).wallet('meteor-wallet');
-  await wallet.signIn({ contractId, methodNames: ['release_part'] });
-  return connectedAccount();
+export async function connect() { const p = provider(); await p.connect(); return address(p); }
+export async function disconnect() { await provider().disconnect(); }
+
+function signer() {
+  const p = provider();
+  if (!address(p)) throw new Error('Connect your wallet first');
+  return { publicKey: p.publicKey, sign: (tx) => p.signTransaction(tx) };
 }
-export async function disconnect() { const s = await session(); if (s.store.getState().selectedWalletId) await (await s.wallet()).signOut(); }
-/** Holder signs release_part with their own account. */
-export async function walletRelease(contractId, sealId, commitment) {
-  const wallet = await (await session()).wallet();
-  const outcome = await wallet.signAndSendTransaction({ receiverId: contractId,
-    actions: [actionCreators.functionCall('release_part', { seal_id: sealId, part_commitment: commitment }, 15_000_000_000_000n, 0n)] });
-  const value = outcome?.status?.SuccessValue;
-  return { status: value ? JSON.parse(atob(value)) : 'unknown', txHash: outcome?.transaction?.hash || outcome?.transaction_outcome?.id };
+/** Trusted person signs release_part with their own wallet. */
+export async function walletRelease({ rpcUrls, programId, sealId, commitment }) {
+  return createClient({ rpcUrls, programId }).releasePart(signer(), sealId, commitment);
 }
-/** NEP-413 signed message proving control of the account; no transaction, no gas. */
-export async function proveAccount({ message, nonce, recipient }) {
-  const wallet = await (await session()).wallet();
-  const signed = await wallet.signMessage({ message, nonce: Uint8Array.from(atob(nonce), (c) => c.charCodeAt(0)), recipient });
-  return { accountId: signed.accountId, publicKey: signed.publicKey, signature: signed.signature };
+/** Signed message proving control of the address: no transaction, no fee. */
+export async function proveAccount(challenge) {
+  const p = provider(), accountId = address(p);
+  if (!accountId) throw new Error('Connect your wallet first');
+  const { signature } = await p.signMessage(new TextEncoder().encode(signInText(challenge)), 'utf8');
+  return { accountId, signature: btoa(String.fromCharCode(...signature)) };
 }
-/** Pay for Premium: subscribe(months) on the plans contract with exactly price × months attached. */
-export async function walletSubscribe(plansContract, months, totalYocto) {
-  const wallet = await (await session()).wallet();
-  const outcome = await wallet.signAndSendTransaction({ receiverId: plansContract,
-    actions: [actionCreators.functionCall('subscribe', { months }, 30_000_000_000_000n, BigInt(totalYocto))] });
-  return { txHash: outcome?.transaction?.hash || outcome?.transaction_outcome?.id };
+/** Pay for Premium: subscribe(months) with exactly price x months. */
+export async function walletSubscribe({ rpcUrls, programId, months, totalLamports }) {
+  return createClient({ rpcUrls, programId }).subscribe(signer(), months, totalLamports);
 }

@@ -1,9 +1,9 @@
-import { $, api, config, el, toast, utcText, istText, localText, countdown, bytesText, short, shareButtons, whatsappUrl, mailtoUrl, copy, plainLog, plainAlert } from '/common.js';
+import { $, api, config, el, toast, utcText, istText, localText, countdown, bytesText, short, shareButtons, whatsappUrl, mailtoUrl, copy, plainLog, plainAlert, txUrl, ADDRESS_RE } from '/common.js';
 import { encryptFile, splitKey, wrapPart, randomBytes, toB64url, newHolderKey, qrSvg, MAX_FILE_BYTES } from '/assets/sealed.js';
 
 // ---------- navigation ----------
 const VIEWS = { overview: 'HOME', seal: 'LOCK A FILE', seals: 'MY LOCKED FILES', exam: 'EXAM PAPERS', message: 'LIVE CHAT', plans: 'PLANS' };
-const EXPLORER = (await config()).explorer;
+const CFG = await config();
 function showView(view, focus = false) {
   if (!VIEWS[view]) view = 'overview';
   for (const name of Object.keys(VIEWS)) $('view-' + name).classList.toggle('hidden', name !== view);
@@ -25,7 +25,7 @@ let cfg;
 async function chainTick() {
   try {
     cfg ||= await config();
-    $('sideContract').textContent = cfg.contract || 'not configured'; $('sideOps').textContent = cfg.operator || '—';
+    $('sideContract').textContent = cfg.programId || 'not configured'; $('sideOps').textContent = cfg.operator || '—';
     const r = await api('/api/chain');
     if (!r.ok) throw new Error(r.body.error);
     $('sideSeals').textContent = r.body.config.seal_count; $('lastSync').textContent = utcText(Date.parse(r.body.at));
@@ -35,9 +35,8 @@ async function chainTick() {
 }
 chainTick(); setInterval(() => !document.hidden && chainTick(), 10000);
 
-// ---------- NEAR account lookup ----------
-const ACCOUNT_RE = /^(([a-z\d]+[-_])*[a-z\d]+\.)*([a-z\d]+[-_])*[a-z\d]+$/;
-const validAccount = (id) => id.length >= 2 && id.length <= 64 && ACCOUNT_RE.test(id);
+// ---------- Solana wallet lookup ----------
+const validAccount = (id) => ADDRESS_RE.test(id);
 const lookups = new Map();
 function lookup(id) {
   if (!lookups.has(id)) lookups.set(id, api(`/api/accounts/${encodeURIComponent(id)}`).then((r) => (r.ok ? r.body : { accountId: id, error: r.body.error })).catch(() => ({ accountId: id, error: 'lookup failed' })));
@@ -45,17 +44,17 @@ function lookup(id) {
 }
 function describe(info) {
   if (info.error) return { ok: false, text: `${info.accountId}: ${info.error}` };
-  if (!info.exists) return { ok: false, text: `✕ ${info.accountId} was not found. Check the spelling.` };
-  return { ok: true, text: `✓ ${info.accountId} found` };
+  if (!info.exists) return { ok: false, text: `✕ ${short(info.accountId)} is not a wallet address.` };
+  return { ok: true, text: `✓ ${short(info.accountId)} is a valid wallet${info.funded ? '' : ' (it has no SOL yet)'}` };
 }
 function debounce(fn, ms = 400) { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; }
 async function showLookup(target, id) {
   if (!id) { target.textContent = ''; target.className = 'resolve'; return; }
-  if (!validAccount(id)) { target.textContent = `✕ "${id}" does not look like a NEAR account (example: name.testnet)`; target.className = 'resolve bad'; return; }
+  if (!validAccount(id)) { target.textContent = `✕ "${id}" does not look like a Solana wallet address`; target.className = 'resolve bad'; return; }
   target.textContent = `Checking ${id}…`; target.className = 'resolve';
   const d = describe(await lookup(id)); target.textContent = d.text; target.className = 'resolve ' + (d.ok ? 'ok' : 'bad');
 }
-const viewerList = () => [...new Set($('viewers').value.split(/[\s,;]+/).map((v) => v.trim().toLowerCase()).filter(Boolean))];
+const viewerList = () => [...new Set($('viewers').value.split(/[\s,;]+/).map((v) => v.trim()).filter(Boolean))];
 $('viewers').oninput = debounce(async () => {
   const ids = viewerList();
   $('viewerCheck').replaceChildren(...ids.map((id) => { const p = el('p', { class: 'resolve' }); void showLookup(p, id); return p; }));
@@ -102,12 +101,12 @@ function renderHolders() {
       el('input', { 'aria-label': `Holder ${i + 1} name`, placeholder: 'Their name', class: 'h-label', maxlength: 80, value: '' }),
       el('input', { 'aria-label': `Holder ${i + 1} email`, placeholder: 'Their email (optional)', type: 'email', class: 'h-email' }),
       el('input', { 'aria-label': `Holder ${i + 1} phone`, placeholder: 'Their WhatsApp (optional)', type: 'tel', class: 'h-phone' }),
-      el('input', { 'aria-label': `Holder ${i + 1} own NEAR account`, placeholder: 'Their NEAR account, if they have one', class: 'h-near', autocomplete: 'off', spellcheck: 'false' }),
-      el('p', { class: 'resolve', text: 'No NEAR account needed. We make one for them inside their link.' }));
-    const nearInput = row.querySelector('.h-near'), note = row.querySelector('.resolve');
-    nearInput.oninput = debounce(() => {
-      const id = nearInput.value.trim().toLowerCase();
-      if (!id) { note.className = 'resolve'; note.textContent = 'No NEAR account needed. We make one for them inside their link.'; return; }
+      el('input', { 'aria-label': `Holder ${i + 1} own Solana wallet`, placeholder: 'Their Solana wallet address, if they have one', class: 'h-wallet', autocomplete: 'off', spellcheck: 'false' }),
+      el('p', { class: 'resolve', text: 'No wallet needed. We make one for them inside their link.' }));
+    const walletInput = row.querySelector('.h-wallet'), note = row.querySelector('.resolve');
+    walletInput.oninput = debounce(() => {
+      const id = walletInput.value.trim();
+      if (!id) { note.className = 'resolve'; note.textContent = 'No wallet needed. We make one for them inside their link.'; return; }
       void showLookup(note, id);
     });
     $('holders').append(row); rows.push(row);
@@ -146,7 +145,7 @@ $('sealForm').onsubmit = async (e) => {
     if (cfg.storageReady === false) throw new Error('The service is still being set up. Please come back later.');
     const limitMb = cfg.maxFileMb || 100;
     if (f.size > Math.min(MAX_FILE_BYTES, limitMb * 1048576)) throw new Error(`File is too large: ${(f.size / 1048576).toFixed(1)} MB. The limit is ${limitMb} MB.`);
-    // Merge-only: the earliest time NEAR accepts, so in practice only the merged parts matter.
+    // Merge-only: the earliest time the program accepts, so in practice only the merged parts matter.
     const unlockAtMs = unlock === 'merge' ? Math.ceil((Date.now() + 45_000) / 1000) * 1000 : unlockMs();
     if (!Number.isFinite(unlockAtMs) || unlockAtMs < Date.now() + 30_000) throw new Error('Please pick a time at least 1 minute from now (step 3)');
     const mode = realMode();
@@ -164,11 +163,11 @@ $('sealForm').onsubmit = async (e) => {
       status(`Making ${n} key pieces…`);
       const parts = await splitKey(key, n, k), wrapKey = randomBytes(32);
       const rows = [...$('holders').children].slice(0, n);
-      const own = rows.map((r) => r.querySelector('.h-near').value.trim().toLowerCase());
+      const own = rows.map((r) => r.querySelector('.h-wallet').value.trim());
       for (const id of own.filter(Boolean)) { const d = describe(await lookup(id)); if (!d.ok) throw new Error(`Trusted person: ${d.text.replace(/^✕ /, '')}`); }
-      if (new Set(own.filter(Boolean)).size !== own.filter(Boolean).length) throw new Error('Each trusted person needs a different NEAR account');
+      if (new Set(own.filter(Boolean)).size !== own.filter(Boolean).length) throw new Error('Each trusted person needs a different wallet');
       holderSecrets = await Promise.all(parts.map(async (p, i) => {
-        // Own account: the holder signs with their wallet. Otherwise the app creates a testnet account for them.
+        // Own wallet: the holder signs with it. Otherwise the app creates a devnet wallet for them.
         const hk = own[i] ? { account: own[i], secretKey: null, own: true } : { ...newHolderKey(), own: false };
         const wrapped = await wrapPart(wrapKey, p.part, hk.account);
         const r = rows[i];
@@ -211,14 +210,14 @@ function showSealed(seal, holders) {
   $('sealedTitle').textContent = seal.label;
   $('sealedSummary').replaceChildren(el('b', { text: seal.unlock === 'merge' ? `Opens only when ${seal.k} of ${seal.n} parts are merged. ` : `Opens at ${istText(seal.unlockAtMs)}. ` }),
     seal.unlock === 'merge' ? 'There is no time limit. ' : seal.mode === 'split' ? `After that, ${seal.k} of your ${seal.n} trusted people must say yes. ` : 'It opens by itself at that time. ',
-    seal.viewers?.length ? `Only ${seal.viewers.join(', ')} can open it. ` : 'Anyone you send the link to can open it then. ',
-    el('a', { href: `${EXPLORER}/txns/${seal.createTx}`, target: '_blank', rel: 'noopener' }, 'See the public record →'));
+    seal.viewers?.length ? `Only ${seal.viewers.map((v) => short(v)).join(', ')} can open it. ` : 'Anyone you send the link to can open it then. ',
+    el('a', { href: txUrl(CFG, seal.createTx), target: '_blank', rel: 'noopener' }, 'See the public record →'));
   $('shareBox').replaceChildren(shareButtons(seal, { qr: qrSvg }));
   $('holderLinks').classList.toggle('hidden', !holders.length);
   $('holderList').replaceChildren(...holders.map((h) => {
     const link = holderLink(seal, h);
     const msg = `You are one of the trusted people for "${seal.label}". After ${istText(seal.unlockAtMs)}, open this link and tap "Say yes". Keep it private: ${link}`;
-    return el('li', {}, el('b', { text: h.label }), el('p', { class: 'muted', text: h.own ? `Will confirm with their NEAR wallet (${h.account})` : 'Just needs this link' }), el('code', { class: 'link-preview', text: link.slice(0, 64) + '…' }),
+    return el('li', {}, el('b', { text: h.label }), el('p', { class: 'muted', text: h.own ? `Will confirm with their own wallet (${short(h.account)})` : 'Just needs this link' }), el('code', { class: 'link-preview', text: link.slice(0, 64) + '…' }),
       el('div', { class: 'share-row' }, el('button', { type: 'button', class: 'secondary', onclick: () => copy(link, 'Link') }, 'Copy link'),
         el('a', { class: 'btn ghost', target: '_blank', rel: 'noopener', href: whatsappUrl(msg, h.phone) }, 'WhatsApp'),
         el('a', { class: 'btn ghost', href: mailtoUrl(h.email, `Your key piece for: ${seal.label}`, msg) }, 'Email'),
@@ -242,7 +241,7 @@ async function renderSeals() {
       el('div', { class: 'progress', 'data-progress': '' }),
       shareButtons(seal, { qr: qrSvg }),
       el('div', { class: 'row' }, el('a', { class: 'btn', href: `/s/${seal.sealId}`, target: '_blank', rel: 'noopener' }, 'Open the share page'), el('a', { class: 'btn ghost', href: `/verify?id=${seal.sealId}`, target: '_blank', rel: 'noopener' }, 'Check it'),
-        el('a', { class: 'btn ghost', href: `${EXPLORER}/txns/${seal.createTx}`, target: '_blank', rel: 'noopener' }, 'Public record')),
+        el('a', { class: 'btn ghost', href: txUrl(CFG, seal.createTx), target: '_blank', rel: 'noopener' }, 'Public record')),
       el('div', { class: 'row danger-row', 'data-actions': '' },
         el('button', { type: 'button', class: 'secondary', onclick: () => replaceSeal(seal) }, 'Replace with a new version'),
         el('button', { type: 'button', class: 'secondary danger', onclick: () => cancelSeal(seal) }, 'Cancel this file')),
@@ -252,7 +251,7 @@ async function renderSeals() {
     return card;
   }));
 }
-// Cancel: the service destroys the key material and records the cancellation on NEAR.
+// Cancel: the service destroys the key material and records the cancellation on Solana.
 async function cancelSeal(seal, { quiet = false, replacedBy = null } = {}) {
   if (!quiet && !confirm(`Cancel "${seal.label}"? Nobody will ever be able to open it, including you. This cannot be undone.`)) return false;
   const r = await api(`/api/seals/${seal.sealId}/cancel`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token: seal.ownerToken, replacedBy }) });
@@ -285,7 +284,7 @@ function alertItem(a) {
   return el('li', { class: 'alert-item' }, el('time', { text: `${a.atIst} · ${utcText(Date.parse(a.at))}` }),
     el('p', {}, el('span', { class: 'accent', text: plainAlert(a.kind) })),
     el('p', { class: 'muted', text: `${a.device.browser} on ${a.device.os} · approx. location: ${loc}` }),
-    el('p', { class: 'muted' }, a.chain?.status === 'recorded' ? el('a', { href: `${EXPLORER}/txns/${a.chain.tx}`, target: '_blank', rel: 'noopener' }, 'Saved in the public record →') : 'Saving to the public record…'));
+    el('p', { class: 'muted' }, a.chain?.status === 'recorded' ? el('a', { href: txUrl(CFG, a.chain.tx), target: '_blank', rel: 'noopener' }, 'Saved in the public record →') : 'Saving to the public record…'));
 }
 setInterval(() => {
   for (const card of document.querySelectorAll('.seal-card')) {

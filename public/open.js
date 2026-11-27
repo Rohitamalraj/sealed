@@ -1,8 +1,8 @@
-import { $, api, el, toast, utcText, istText, countdown, bytesText, short, explorer, plainLog } from '/common.js';
+import { $, api, el, toast, utcText, istText, countdown, bytesText, short, plainLog, txUrl, config } from '/common.js';
 import { decryptFile, combineKey, fromB64url, sha256Hex, AuthFailure } from '/assets/sealed.js';
 
 const sealId = location.pathname.split('/').pop();
-const EXPLORER = await explorer();
+const CFG = await config();
 let seal, skew = 0, localCopy = null, opening = false, autoOpened = false;
 $('verifyLink').href = `/verify?id=${sealId}`;
 
@@ -35,23 +35,23 @@ async function load() {
   renderProgress(); renderLog();
 }
 
-// ---------- allow-listed seals: prove the viewer's NEAR account ----------
+// ---------- allow-listed seals: prove the viewer's wallet ----------
 let walletMod;
 const wallet = async () => (walletMod ||= await import('/assets/wallet.js'));
 async function refreshWallet() {
-  try { const who = await (await wallet()).connectedAccount(); $('walletState').textContent = who ? `Connected as ${who}` : 'Not connected'; return who; }
+  try { const who = await (await wallet()).connectedAccount(); $('walletState').textContent = who ? `Connected as ${short(who)}` : 'Not connected'; return who; }
   catch { $('walletState').textContent = 'Wallet unavailable'; return null; }
 }
 $('connectBtn').onclick = async () => {
-  try { const w = await wallet(); if (await w.connectedAccount()) await w.disconnect(); await w.connect((await api('/api/config')).body.contract); await refreshWallet(); }
+  try { const w = await wallet(); if (await w.connectedAccount()) await w.disconnect(); await w.connect(CFG.programId); await refreshWallet(); }
   catch (e) { toast('Wallet: ' + e.message, 6000); }
 };
 async function accountProof() {
   if (!seal.restricted) return null;
   if (!(await refreshWallet())) await $('connectBtn').onclick();
-  if (!(await refreshWallet())) throw new Error('Please connect your NEAR wallet app first');
+  if (!(await refreshWallet())) throw new Error('Please connect your wallet app first');
   const c = await api(`/api/seals/${sealId}/challenge`);
-  $('statusLine').textContent = 'Please confirm in your NEAR wallet app…';
+  $('statusLine').textContent = 'Please confirm in your wallet app…';
   const signed = await (await wallet()).proveAccount(c.body);
   return { ...signed, nonce: c.body.nonce };
 }
@@ -108,10 +108,14 @@ async function openFile(auto = false) {
       showResult('tampered', el('h2', { text: r.status === 403 ? 'Not allowed' : 'Please confirm who you are' }), el('p', { text: r.body.message || r.body.error }));
       $('statusLine').textContent = ''; return renderLog();
     }
-    const txLink = r.body.tx ? el('a', { href: `${EXPLORER}/txns/${r.body.tx}`, target: '_blank', rel: 'noopener' }, 'See the public record →') : null;
+    const txLink = r.body.tx ? el('a', { href: txUrl(CFG, r.body.tx), target: '_blank', rel: 'noopener' }, 'See the public record →') : null;
     if (r.status === 423) {
       showResult('locked', el('h2', { text: 'Still locked' }), el('p', { text: `It is too early. This file opens on ${istText(seal.unlockAtMs)}. Your attempt has been recorded and the owner has been told.` }), txLink);
       $('statusLine').textContent = ''; return renderLog();
+    }
+    if (r.status === 425) { // the chain clock is a few seconds behind: try again, nothing was logged
+      $('statusLine').textContent = r.body.error;
+      setTimeout(() => openFile(auto), r.body.retryMs || 3000); return;
     }
     if (r.status === 409) {
       showResult('waiting', el('h2', { text: 'Almost ready' }), el('p', { text: seal.unlockBy === 'merge' ? `${r.body.k} parts must be merged to open it. So far ${r.body.released} have been merged. Ask the other people to open their links and tap "Merge my part".` : `The time has come. Now ${r.body.k} trusted people must say yes. So far ${r.body.released} have. Please check again in a little while.` }));

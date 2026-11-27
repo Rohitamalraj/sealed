@@ -1,5 +1,5 @@
 // Portable browser testing: uses Playwright's pinned Chromium download rather
-// than a system Chrome install. Does not load .env or contact public NEAR RPC.
+// than a system Chrome install. Does not load .env or contact public Solana RPC.
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);

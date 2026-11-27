@@ -1,13 +1,13 @@
 // "How it works" 3D story: write → seal → choose → (A) time → opened, (B) split → merged → opened → live chat.
-// Scene states are CSS (data-scene on the root); the pen, writing and NEAR blocks are driven here.
+// Scene states are CSS (data-scene on the root); the pen, writing and chain blocks are driven here.
 const SCENES = [
   { key: 'write', ms: 6500, title: 'Write it', text: 'Someone writes the paper, or picks any photo, video, audio or document.' },
   { key: 'seal', ms: 4800, title: 'Seal it', text: 'It is encrypted on their own device and locked. Now nobody can read it, not even Sealed.', chain: ['create_seal', 'ok'] },
   { key: 'choose', ms: 4800, title: 'Choose how it unlocks', text: 'Option A: on a date and time. Option B: only when the parts are merged.' },
-  { key: 'timeA', ms: 6200, title: 'A. Wait for the time', text: 'It is sent to the receiver. Opening early is refused by NEAR, and the attempt is recorded in public.', chain: ['request_open: too early', 'bad'] },
-  { key: 'openA', ms: 4800, title: 'A. Time reached: decrypted', text: 'At 09:00 NEAR allows it. The key is released and the paper is decrypted on the receiver’s device.', chain: ['request_open: open', 'ok'] },
+  { key: 'timeA', ms: 6200, title: 'A. Wait for the time', text: 'It is sent to the receiver. Opening early is refused by Solana, and the attempt is recorded in public.', chain: ['request_open: too early', 'bad'] },
+  { key: 'openA', ms: 4800, title: 'A. Time reached: decrypted', text: 'At 09:00 Solana allows it. The key is released and the paper is decrypted on the receiver’s device.', chain: ['request_open: open', 'ok'] },
   { key: 'splitB', ms: 5600, title: 'B. Split between people', text: 'The key is split into 3 parts, one for each person. One part alone reveals nothing.', chain: ['3 parts committed', 'ok'] },
-  { key: 'mergeB', ms: 5600, title: 'B. Merge the parts: decrypted', text: 'When enough people merge their parts, NEAR records it and the paper is decrypted.', chain: ['release_part ×3, open', 'ok'] },
+  { key: 'mergeB', ms: 5600, title: 'B. Merge the parts: decrypted', text: 'When enough people merge their parts, Solana records it and the paper is decrypted.', chain: ['release_part ×3, open', 'ok'] },
   { key: 'chat', ms: 13500, title: 'Live chat, encrypted', text: 'Two people chat like WhatsApp. Text, documents, photos, voice and video travel locked and are decrypted only on the phones.', chain: ['server sees only ciphertext', 'ok'] },
 ];
 
@@ -26,7 +26,7 @@ export function startStory(root) {
   $('.st-play').onclick = () => { playing = !playing; $('.st-play').textContent = playing ? '❚❚ Pause' : '▶ Play'; root.classList.toggle('paused', !playing); if (playing) go(i); else clearTimeout(timer); };
 
   function chainFor(n) {
-    // Rebuild the NEAR block row up to this scene, so jumping around stays consistent.
+    // Rebuild the chain block row up to this scene, so jumping around stays consistent.
     const row = $('.st-blocks'); row.replaceChildren();
     for (let k = 0; k <= n; k++) {
       if (!SCENES[k].chain) continue;

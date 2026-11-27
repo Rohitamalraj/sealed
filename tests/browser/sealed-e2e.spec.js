@@ -1,4 +1,4 @@
-// Live end-to-end on NEAR testnet (npm run test:e2e). Follows the PRD flow:
+// Live end-to-end on Solana (npm run test:e2e). Follows the main user flow:
 // seal split + single, early refusals with alerts, release after unlock, open, tamper.
 import { test, expect } from '@playwright/test';
 import fs from 'node:fs';

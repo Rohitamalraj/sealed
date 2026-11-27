@@ -9,12 +9,12 @@ flowchart LR
   end
 
   subgraph C["Controls"]
-    C1["NEAR block time in request_open and release_part"]
-    C2["Holder list + SHA-256 part commitments on NEAR"]
-    C3["NEP-413 signed one-time challenge + on-chain key check"]
+    C1["Solana clock checked in request_open and release_part"]
+    C2["Holder list + SHA-256 part commitments on chain"]
+    C3["Ed25519 wallet signature over a one-time challenge"]
     C4["AES-256-GCM: storage only sees ciphertext"]
-    C5["SHA-256 on NEAR + per-chunk GCM authentication"]
-    C6["Public, append-only contract log of every attempt"]
+    C5["SHA-256 on chain + per-chunk GCM authentication"]
+    C6["Public program log of every attempt"]
   end
 
   T1 --> C1 --> C6
@@ -22,4 +22,4 @@ flowchart LR
   T3 --> C3
   T4 --> C4
   T5 --> C5
-  T6 -.->|"not fully prevented: holds escrowed keys<br/>and released parts; actions are still logged on NEAR"| C6
+  T6 -.->|"not fully prevented: holds escrowed keys<br/>and released parts; actions through the program are still logged on chain"| C6

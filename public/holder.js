@@ -1,8 +1,8 @@
-import { $, api, config, el, toast, utcText, istText, countdown, short, explorer } from '/common.js';
-import { releasePart, sha256Hex, fromB64url } from '/assets/sealed.js';
+import { $, api, config, el, toast, utcText, istText, countdown, short, txUrl, ADDRESS_RE } from '/common.js';
+import { releasePart, sha256Hex, fromB64url, createClient } from '/assets/sealed.js';
 
 const sealId = location.pathname.split('/').pop();
-const EXPLORER = await explorer();
+const CFG = await config();
 let secret, seal, skew = 0, busy = false;
 // Each person's part is in the link after "#". Pasting another person's link into this tab
 // changes only that part, which does not reload the page, so reload to show the new person.
@@ -10,8 +10,7 @@ addEventListener('hashchange', () => location.reload());
 $('openLink').href = `/s/${sealId}`;
 try {
   secret = JSON.parse(new TextDecoder().decode(fromB64url(location.hash.slice(1))));
-  const named = /^(([a-z\d]+[-_])*[a-z\d]+\.)*([a-z\d]+[-_])*[a-z\d]+$/;
-  if (!named.test(secret.a || '') || !secret.w?.startsWith('w.') || (secret.s && !secret.s.startsWith('ed25519:'))) throw new Error();
+  if (!ADDRESS_RE.test(secret.a || '') || !secret.w?.startsWith('w.') || (secret.s && !/^[1-9A-HJ-NP-Za-km-z]{86,90}$/.test(secret.s))) throw new Error();
   if (!secret.s && !secret.o) throw new Error();
 } catch { secret = null; }
 
@@ -31,7 +30,7 @@ async function load() {
   $('until').textContent = seal.unlockBy === 'merge' ? `No time limit. It opens when ${seal.k} of ${seal.n} parts are merged.` : `You can say yes from ${istText(seal.unlockAtMs)}`;
   if (seal.unlockBy === 'merge') $('howTo').replaceChildren('You hold one part of the key to this file. One part alone cannot open it. There is no time limit: tap ', el('b', { text: 'Merge my part' }), ` to add your part. The file opens when ${seal.k} of ${seal.n} parts are merged.`);
   if (seal.unlockBy === 'merge') $('who').textContent = `${secret.l ? secret.l + ', you' : 'You'} hold part of the key · ${seal.k} of ${seal.n} parts must be merged`;
-  $('account').textContent = secret.s ? '' : `Your NEAR account: ${secret.a}`;
+  $('account').textContent = secret.s ? '' : `Your wallet: ${secret.a}`;
   if (!secret.s) { $('walletBox').classList.remove('hidden'); $('ownAccount').textContent = secret.a; void refreshWallet(); }
   if (!seal.chain?.releasedAccounts?.includes(secret.a)) { $('releaseBtn').textContent = seal.unlockBy === 'merge' ? 'Merge my part' : 'Say yes'; $('releaseBtn').disabled = false; }
   render();
@@ -49,7 +48,7 @@ setInterval(() => {
 }, 250);
 setInterval(async () => { if (!seal || document.hidden) return; const r = await api(`/api/seals/${sealId}`); if (r.ok) { seal = r.body; render(); } }, 6000);
 
-// ---------- own NEAR account: sign with Meteor Wallet ----------
+// ---------- own wallet: sign with Phantom or Solflare ----------
 let walletMod;
 const wallet = async () => (walletMod ||= await import('/assets/wallet.js'));
 async function refreshWallet() {
@@ -65,7 +64,7 @@ $('connectBtn').onclick = async () => {
   try {
     const cfg = await config(), w = await wallet();
     if (await w.connectedAccount()) await w.disconnect();
-    await w.connect(cfg.contract);
+    await w.connect(cfg.programId);
     await refreshWallet();
   } catch (e) { toast('Wallet: ' + e.message, 6000); }
 };
@@ -78,14 +77,22 @@ $('releaseBtn').onclick = async () => {
     $('status').textContent = 'Recording your yes…';
     const commitment = await sha256Hex(new TextEncoder().encode(secret.w));
     let status, txHash;
-    if (secret.s) ({ status, txHash } = await releasePart({ rpcUrls: cfg.rpcUrls, contract: cfg.contract, sealId, account: secret.a, secretKey: secret.s, commitment }));
+    // The chain clock can trail this device by a few seconds; wait for it rather than log a false early yes.
+    for (let i = 0; i < 20 && seal.unlockBy !== 'merge' && Date.now() + skew >= seal.unlockAtMs; i++) {
+      const clock = await createClient({ rpcUrls: cfg.rpcUrls, programId: cfg.programId }).clockMs();
+      if (clock >= seal.unlockAtMs) break;
+      $('status').textContent = 'Waiting for the blockchain clock…';
+      await new Promise((r) => setTimeout(r, 1500));
+    }
+    $('status').textContent = 'Recording your yes…';
+    if (secret.s) ({ status, txHash } = await releasePart({ rpcUrls: cfg.rpcUrls, programId: cfg.programId, sealId, account: secret.a, secretKey: secret.s, commitment }));
     else {
       const who = await refreshWallet();
-      if (who !== secret.a) throw new Error(`Please connect ${secret.a} in your NEAR wallet app first`);
-      $('status').textContent = 'Please approve in your NEAR wallet app…';
-      ({ status, txHash } = await (await wallet()).walletRelease(cfg.contract, sealId, commitment));
+      if (who !== secret.a) throw new Error(`Please connect ${secret.a} in your wallet app first`);
+      $('status').textContent = 'Please approve in your wallet app…';
+      ({ status, txHash } = await (await wallet()).walletRelease({ rpcUrls: cfg.rpcUrls, programId: cfg.programId, sealId, commitment }));
     }
-    const tx = el('a', { href: `${EXPLORER}/txns/${txHash}`, target: '_blank', rel: 'noopener' }, 'See the public record →');
+    const tx = el('a', { href: txUrl(CFG, txHash), target: '_blank', rel: 'noopener' }, 'See the public record →');
     if (status === 'early' || status === 'not_holder') {
       await api(`/api/seals/${sealId}/alerts`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ kind: status === 'early' ? 'early_release' : 'not_holder', account: secret.a, detail: `release_part returned ${status} in ${txHash}` }) });
       show('locked', el('h2', { text: status === 'early' ? 'Too early' : 'Not on the list' }),

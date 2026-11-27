@@ -12,9 +12,9 @@ flowchart LR
     KV[("Upstash Redis<br/>seal metadata, escrowed keys,<br/>released parts, alerts, chat")]
   end
 
-  subgraph CHAIN["NEAR testnet (public)"]
-    LOCK["Lock contract<br/>sealed.kanth_s.testnet"]
-    PLANS["Plans contract<br/>plans.sealops.kanth_s.testnet"]
+  subgraph CHAIN["Solana devnet (public)"]
+    LOCK["Sealed program: seal accounts<br/>hash, time, holders, access log"]
+    PLANS["Sealed program: plan accounts<br/>Premium until"]
   end
 
   subgraph RECV["Receiver and trusted people"]
@@ -32,5 +32,5 @@ flowchart LR
   OP -->|"open request"| API
   API -->|"key material only after request_open = open"| OP
   BLOB -->|"ciphertext"| OP
-  OWNER -->|"subscribe (wallet)"| PLANS
-  API -->|"get_plan"| PLANS
+  OWNER -->|"subscribe (wallet, pays SOL)"| PLANS
+  API -->|"read plan account"| PLANS

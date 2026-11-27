@@ -9,8 +9,10 @@ export async function api(path, opts = {}) {
 }
 let configP;
 export const config = () => (configP ||= api('/api/config').then((r) => r.body));
-/** Block explorer base URL from the server's configuration (NEAR_EXPLORER_URL). */
-export const explorer = async () => (await config()).explorer;
+/** Solana Explorer links. `cfg` carries explorer (SOLANA_EXPLORER_URL) and explorerSuffix (?cluster=…). */
+export const txUrl = (cfg, signature) => `${cfg.explorer}/tx/${signature}${cfg.explorerSuffix}`;
+export const addressUrl = (cfg, address) => `${cfg.explorer}/address/${address}${cfg.explorerSuffix}`;
+export const ADDRESS_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 
 export function el(tag, attrs = {}, ...children) {
   const n = document.createElement(tag);
