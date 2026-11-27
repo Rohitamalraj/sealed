@@ -1,0 +1,20 @@
+node_modules/
+.env
+.env.*
+!.env.example
+data/
+public/assets/
+contract/target/
+contract/build/
+playwright-report/
+test-results/
+.vercel
+.vercel-static/
+IMPLEMENTATION-PLAN.md
+validation-data/
+contract-plans/target/
+contract-plans/build/
+/demo/
+
+# reference screen recordings (large, not part of the app)
+Recording *.mp4
