@@ -1,5 +1,5 @@
 import { $, api, el, toast, utcText, istText, countdown, bytesText, short, plainLog, txUrl, config } from '/common.js';
-import { decryptFile, combineKey, fromB64url, sha256Hex, AuthFailure } from '/assets/sealed.js';
+import { decryptFile, combineKey, fromB64url, sha256Hex, AuthFailure, createClient } from '/assets/sealed.js';
 
 const sealId = location.pathname.split('/').pop();
 const CFG = await config();
@@ -125,8 +125,10 @@ async function openFile(auto = false) {
 
     $('statusLine').textContent = 'Making sure nobody changed the file…';
     const bytes = localCopy || new Uint8Array((await api(`/api/seals/${sealId}/file`)).body);
-    const fresh = await api(`/api/seals/${sealId}`);
-    const chainHash = fresh.body.chain?.fileHash;
+    // The fingerprint comes straight from Solana, never from the Sealed server's answer.
+    const record = await createClient({ rpcUrls: CFG.rpcUrls, programId: CFG.programId }).getSeal(sealId)
+      .catch(() => { throw new Error('Could not read the public record from Solana, so the file was not opened. Please try again.'); });
+    const chainHash = record?.file_hash;
     const actual = await sha256Hex(bytes);
     if (!chainHash || actual !== chainHash) {
       await report('file_tampered', `Viewer computed ${actual.slice(0, 16)}…, chain has ${String(chainHash).slice(0, 16)}…`);

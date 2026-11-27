@@ -46,5 +46,5 @@ test('challenges are one-time, bound to the seal and expire', async () => {
 test('address validation accepts wallets and refuses program-derived addresses', () => {
   assert.ok(validAddress(me));
   const [derived] = PublicKey.findProgramAddressSync([Buffer.from('config')], Keypair.generate().publicKey);
-  for (const bad of [derived.toBase58(), 'short', me.toLowerCase() + '0', 'kanth.testnet', '', 12]) assert.ok(!validAddress(bad), String(bad));
+  for (const bad of [derived.toBase58(), 'short', me.toLowerCase() + '0', 'name.example', '', 12]) assert.ok(!validAddress(bad), String(bad));
 });

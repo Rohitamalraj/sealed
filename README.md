@@ -7,26 +7,91 @@
 <p align="center">
   <a href="#solana-proof"><img src="https://img.shields.io/badge/Solana-devnet-FF6B1A?style=for-the-badge&logo=solana&logoColor=white" alt="Solana devnet"></a>
   <a href="solana/programs/sealed/src/lib.rs"><img src="https://img.shields.io/badge/Anchor-1.1.2-D14B1F?style=for-the-badge&logoColor=black" alt="Anchor 1.1.2"></a>
-  <a href="#tests"><img src="https://img.shields.io/badge/Rust-program-111111?style=for-the-badge&logo=rust&logoColor=white" alt="Rust program"></a>
+  <a href="#more-detail"><img src="https://img.shields.io/badge/Rust-program-111111?style=for-the-badge&logo=rust&logoColor=white" alt="Rust program"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-111111?style=for-the-badge" alt="MIT licence"></a>
 </p>
 
+**Sealed locks exam papers (or any file) until exam time, records every early attempt through the app on Solana, and helps trace a leaked copy to its likely centre.**
+
 <p align="center">
+  <a href="#demo">Demo</a> ·
+  <a href="#run-it-locally">Run it</a> ·
+  <a href="#architecture">Architecture</a> ·
   <a href="#solana-proof">Solana proof</a> ·
-  <a href="#how-it-works">How it works</a> ·
-  <a href="#the-program">The program</a> ·
-  <a href="#run-locally">Run it</a>
+  <a href="#trust-model-and-honest-limits">Trust model</a> ·
+  <a href="#roadmap">Roadmap</a>
 </p>
 
-**Lock a file so it cannot be opened before the time you choose, and every early attempt is recorded on Solana.** A Solana program enforces the time; the release service hands out the key only after the program reports `open` (the service is trusted, see [the limits](#what-is-guaranteed-and-the-limits)).
+## The problem
 
-Contracts, government orders, company results, tender bids, merger plans, court rulings, wills, exam papers: pick any document and the exact second it may open, or require that enough people merge their key parts. Before that, the program **blocks every attempt, records it in public, and the owner gets an alert**. Two people can also chat privately, end-to-end encrypted, with messages sealed until a time or seen only once.
+A leaked paper can cancel an exam for everyone who sat it. With Sealed an exam authority:
 
-**What you can do:** lock any photo, video, audio or document · send it to **one person** or **split it between N people** · unlock it **on a date and time** or **only when the parts are merged** · cancel or replace a locked file · **live private chat** between two people · send one-time **secret links** · make one exam paper per centre and trace a leak · pay for **Premium in SOL** · check any file and see every transaction on the **Proof** page.
+1. **Makes one version per centre:** same questions and answers, different order and wording.
+2. **Locks each version** until exam time. Early attempts through the app are refused, recorded on Solana, and the owner is alerted.
+3. **Traces a leak:** paste the leaked text and Sealed reports the likely centre with a confidence score. It is an indication, not proof, and photographs must be retyped.
 
-## Contents
+The same lock works for contracts, government orders, company results, tender bids and wills.
 
-[Solana proof](#solana-proof) · [Why Solana](#why-solana) · [How it works](#how-it-works) · [The program](#the-program) · [Architecture](#architecture) · [Encryption and keys](#encryption-and-keys) · [Guarantees and limits](#what-is-guaranteed-and-the-limits) · [Tests](#tests) · [Run locally](#run-locally) · [Deploy](#deploy-to-devnet) · [Repository](#repository-structure)
+## Demo
+
+| | |
+|---|---|
+| Live app | Not deployed yet. [Run it locally](#run-it-locally) |
+| Video | Not recorded yet |
+
+## Screenshots
+
+<p align="center"><img src="docs/screenshots/leak-trace.png" alt="A retyped leaked question traced to Centre 2 with a confidence score" width="100%"></p>
+
+<p align="center"><img src="docs/screenshots/proof.png" alt="The Proof page with live counts from the program on Solana devnet" width="100%"></p>
+
+## Run it locally
+
+Needs Node 22+. The tests need no keys or wallet:
+
+```sh
+git clone https://github.com/Rohitamalraj/sealed.git
+cd sealed
+npm ci
+npm test
+```
+
+To run the full app you deploy your own copy of the program, which also needs the [Solana CLI and Rust](https://solana.com/docs/intro/installation) (inside WSL on Windows):
+
+```sh
+cp .env.example .env
+node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"   # paste into SEAL_ESCROW_SECRET in .env
+npm run program:build
+npm run program:deploy                  # shows the deployer address; fund it at https://faucet.solana.com
+npm run program:deploy -- --broadcast   # deploys and writes the program id and operator key to .env
+npm run dev:all                         # http://localhost:8787
+```
+
+## Tech stack
+
+| Layer | Used |
+|---|---|
+| On-chain program | Rust, Anchor 1.1.2, Solana devnet |
+| Client and server | JavaScript, Node.js, @solana/web3.js; Phantom or Solflare for own wallets |
+| Encryption | AES-256-GCM, SHA-256, Ed25519 (WebCrypto), Shamir secret sharing |
+| Storage | Local disk; Vercel Blob and Upstash Redis supported for hosting |
+| Tests | node:test, Rust unit tests, Playwright |
+
+## Architecture
+
+Plaintext exists only in the owner's and the receiver's browsers.
+
+<p align="center"><a href="docs/diagrams/architecture.svg"><img src="docs/diagrams/architecture.svg" alt="architecture diagram" width="100%"></a></p>
+
+| Component | Responsibility | Source |
+|---|---|---|
+| Browser crypto | Encrypt, hash, split, wrap, combine, decrypt | [`lib/sealcrypto.js`](lib/sealcrypto.js) |
+| Program client | Instructions, account decoding, transactions (server and browser) | [`lib/solana.js`](lib/solana.js) |
+| Wallets | Phantom / Solflare signing | [`client/wallet.js`](client/wallet.js) |
+| Release service | Requests, uploads, escrow, alerts, rate limits, plan limits, chat relay | [`server/index.js`](server/index.js) |
+| Chain access | Operator wallet, RPC failover | [`server/sealChain.js`](server/sealChain.js) |
+| Wallet proof | One-time challenges signed with Ed25519 | [`server/solanaAuth.js`](server/solanaAuth.js) |
+| Storage | Disk locally; Vercel Blob and Upstash Redis when hosted | [`server/sealStore.js`](server/sealStore.js), [`server/kv.js`](server/kv.js) |
 
 ## Solana proof
 
@@ -55,18 +120,75 @@ Every row is a real devnet transaction made by [`scripts/proof.js`](scripts/proo
 | 11 | Premium bought: `subscribe(1)` paying 0.1 SOL | `subscribed` | [`5AC2kEUo…NGBtnD`](https://explorer.solana.com/tx/5AC2kEUoa4sGLk8YMBpsMVyVpexmFEaBi45LccC5uKQbmpemivGtnms3xgDkhrbfmGc7zYjjyVJkjS6tK1NGBtnD?cluster=devnet) |
 <!-- proof:end -->
 
-## Why Solana
+## Trust model and honest limits
 
-| Solana feature | What it does here |
+> **Today:** the Solana program makes the unlock rules and every attempt through the app publicly checkable, but the Sealed server still holds key material (for time-only exam papers, the file key itself). It does not yet stop a dishonest operator from decrypting early.
+
+<p align="center"><a href="docs/diagrams/threat-model.svg"><img src="docs/diagrams/threat-model.svg" alt="threat model diagram" width="100%"></a></p>
+
+| Guarantee | Provided by |
 |---|---|
-| Program-enforced time | `release_part` and `request_open` compare the cluster clock with the unlock time; no admin instruction can open early |
-| Wallets as identities | Each trusted person signs with their own key (an app-created wallet, or Phantom / Solflare) |
-| Public log in accounts | Every attempt, **including refusals**, is written to the file's seal account; refusals report a status instead of failing, so they stay recorded |
-| Ed25519 signatures | "Only these wallets can open it" is proven with a signed one-time message |
-| Program-derived accounts | Each file, and each buyer's plan, has its own address that anyone can look up |
-| Low fees | Recording every attempt is affordable |
+| The program refuses any release before exam time, using the cluster's clock | Solana program. It also reports an opening as `early`; neither stops the server misusing keys it holds |
+| Only listed people, once each, with their committed piece | Solana program |
+| Every attempt through the app, including refusals, is public | Seal account log (64 entries; extra attempts are counted) |
+| A changed file is caught before decryption | The SHA-256 is stored on-chain and checked in the browser before decryption (the opening page and **Check a file** read it directly from Solana), plus AES-GCM. This relies on the app code and settings the server delivers |
+| Fewer than K pieces reveal nothing | Shamir secret sharing |
+| Only allow-listed wallets can open | Release service (wallet signature), not the program |
 
-## How it works
+| Limit | Detail |
+|---|---|
+| Not trustless | The release service holds the key for time-only files and receives released parts. A dishonest operator could decrypt early |
+| Upgradeable program | The upgrade authority is not frozen, so whoever holds the deployer key can change the program. It stays upgradeable on devnet to allow fixes; whether to freeze it will be decided after an audit, before any real use |
+| The owner | The person who locks the file already has the original |
+| After opening | Nothing stops a photo of the file |
+| App-created wallets | That person's private link contains their key |
+| Chat | Two people per chat; "sealed until" and view once are enforced by the server; chat is not written on-chain |
+| Merge only | The program needs a future time, so these accept parts about 45 seconds after locking |
+| Network | Devnet only; the code has not been audited and mainnet is refused |
+
+Leak tracing compares the wording and order of a leaked text with each centre's version. It is an indication with a confidence score, not proof, and photographs must be retyped.
+
+## Judges' questions
+
+**Why a blockchain?** It makes the unlock time, the approvers and the attempt record publicly checkable, instead of resting on our word. It does not hide the keys.
+
+**How do exam staff without crypto knowledge use it?** They open a private link. A time-only paper needs no wallet, and for approvals the app creates and funds a devnet wallet inside each person's link. Using Phantom or Solflare is optional.
+
+**What if the paper's owner loses their keys?** The app gives the owner no complete decryption key to manage: an owner token saved in their browser lets them cancel files and read alerts. If that browser data is lost they lose those controls, but recipients with the link can still open the file on schedule. If the server loses its escrow secret or stored records, files cannot be opened, so the owner should keep the original. For split files, losing more than N − K approver links makes the file unopenable.
+
+**Who are the users, and how does it make money?** The first target is exam boards, universities and coaching institutes, where a leak means cancellations and retests. The app has a Premium subscription paid in devnet SOL; pricing per exam is an idea to test with institutions. There are no paying users yet.
+
+## Who pays, and why
+
+This is the plan to test; there are no paying users yet.
+
+| Who would pay | Why | What exists today |
+|---|---|---|
+| Exam boards, universities, coaching institutes | A leak means cancellations, retests and lost trust | Per-centre versions, time lock, alerts, leak tracing |
+| Legal and company teams (later) | Documents with an embargo time | Time lock and K-of-N approval |
+
+Today's model is a Premium subscription paid in devnet SOL (0.1 SOL a month by default). Pricing per exam is an idea to validate with institutions, which may prefer ordinary invoicing to crypto payments.
+
+## Roadmap
+
+None of these is built yet.
+
+| Step | What it changes |
+|---|---|
+| Hosted demo and video | Judges can try it |
+| drand timelock for time-only papers | The server holds no usable key before exam time; relies on drand, and cancelling can no longer be guaranteed |
+| Key pieces encrypted to the exam centre | The server never receives the key in normal operation; K approvers acting early could still open it |
+| Print watermarking | Tiny per-centre variations in the printed page, to help trace photographed leaks beyond today's wording and order clues; needs testing on real photos |
+| Independent security audit | Required before any use with real exams or mainnet |
+
+## Team and contact
+
+[@Rohitamalraj](https://github.com/Rohitamalraj). Questions and feedback: [open an issue](https://github.com/Rohitamalraj/sealed/issues).
+
+## More detail
+
+<details>
+<summary><b>How it works</b></summary>
 
 <p align="center"><a href="docs/diagrams/how-it-works.svg"><img src="docs/diagrams/how-it-works.svg" alt="how it works diagram" width="100%"></a></p>
 
@@ -80,7 +202,16 @@ Every row is a real devnet transaction made by [`scripts/proof.js`](scripts/proo
 
 **Exam papers** (`lib/exam.js`, runs in the browser, no AI service): one version per centre with a different question order, option order and wording but identical questions and answers. A pasted or retyped leak is matched to its centre. Photographed pages (OCR) are not supported.
 
-### Plans
+</details>
+
+<details>
+<summary><b>Everything the app does, and plans</b></summary>
+
+**Lock a file so it cannot be opened before the time you choose, and every early attempt is recorded on Solana.** A Solana program enforces the time; the release service hands out the key only after the program reports `open`.
+
+Contracts, government orders, company results, tender bids, merger plans, court rulings, wills, exam papers: pick any document and the exact second it may open, or require that enough people merge their key parts. Before that, the program **blocks every attempt, records it in public, and the owner gets an alert**. Two people can also chat privately, end-to-end encrypted, with messages sealed until a time or seen only once.
+
+**What you can do:** lock any photo, video, audio or document · send it to **one person** or **split it between N people** · unlock it **on a date and time** or **only when the parts are merged** · cancel or replace a locked file · **live private chat** between two people · send one-time **secret links** · make one exam paper per centre and trace a leak · pay for **Premium in SOL** · check any file and see every transaction on the **Proof** page.
 
 | | Free | Premium (0.1 SOL / month by default) |
 |---|---|---|
@@ -91,7 +222,24 @@ Every row is a real devnet transaction made by [`scripts/proof.js`](scripts/proo
 
 Payment is `subscribe(months)` on the program: exactly price × months goes to the program owner, and renewals stack. The buyer proves their wallet once with a signature, the server reads their plan account, and the browser gets a signed 24-hour pass. Limits are enforced by the server (`server/plans.js`).
 
-## The program
+</details>
+
+<details>
+<summary><b>Why Solana</b></summary>
+
+| Solana feature | What it does here |
+|---|---|
+| Program-enforced time | `release_part` and `request_open` compare the cluster clock with the unlock time; no admin instruction can open early |
+| Wallets as identities | Each trusted person signs with their own key (an app-created wallet, or Phantom / Solflare) |
+| Public log in accounts | Every attempt, **including refusals**, is written to the file's seal account; refusals report a status instead of failing, so they stay recorded |
+| Ed25519 signatures | "Only these wallets can open it" is proven with a signed one-time message |
+| Program-derived accounts | Each file, and each buyer's plan, has its own address that anyone can look up |
+| Low fees | Recording every attempt is affordable |
+
+</details>
+
+<details>
+<summary><b>The program: instructions and accounts</b></summary>
 
 Source: [`solana/programs/sealed/src/lib.rs`](solana/programs/sealed/src/lib.rs) (instructions and accounts) and [`rules.rs`](solana/programs/sealed/src/rules.rs) (decision rules, unit-tested).
 
@@ -113,33 +261,20 @@ Source: [`solana/programs/sealed/src/lib.rs`](solana/programs/sealed/src/lib.rs)
 
 **Design notes.** The log keeps 64 entries per file; later attempts still get an answer and are counted in `dropped_logs`. The caller pays the small rent for the entry they add. Unlock times are whole seconds on the cluster clock, which can differ from wall-clock time by a few seconds; the app waits for the chain clock instead of recording a false early attempt.
 
-## Architecture
+</details>
 
-Plaintext exists only in the owner's and the receiver's browsers.
+<details>
+<summary><b>Program interaction, data flow, encryption and keys</b></summary>
 
-<p align="center"><a href="docs/diagrams/architecture.svg"><img src="docs/diagrams/architecture.svg" alt="architecture diagram" width="100%"></a></p>
-
-| Component | Responsibility | Source |
-|---|---|---|
-| Browser crypto | Encrypt, hash, split, wrap, combine, decrypt | [`lib/sealcrypto.js`](lib/sealcrypto.js) |
-| Program client | Instructions, account decoding, transactions (server and browser) | [`lib/solana.js`](lib/solana.js) |
-| Wallets | Phantom / Solflare signing | [`client/wallet.js`](client/wallet.js) |
-| Release service | Requests, uploads, escrow, alerts, rate limits, plan limits, chat relay | [`server/index.js`](server/index.js) |
-| Chain access | Operator wallet, RPC failover | [`server/sealChain.js`](server/sealChain.js) |
-| Wallet proof | One-time challenges signed with Ed25519 | [`server/solanaAuth.js`](server/solanaAuth.js) |
-| Storage | Disk locally; Vercel Blob and Upstash Redis when hosted | [`server/sealStore.js`](server/sealStore.js), [`server/kv.js`](server/kv.js) |
-
-### Program interaction
+#### Program interaction
 
 <p align="center"><a href="docs/diagrams/contract-flow.svg"><img src="docs/diagrams/contract-flow.svg" alt="program interaction sequence" width="100%"></a></p>
 
-### Plaintext vs ciphertext
+#### Plaintext vs ciphertext
 
 <p align="center"><a href="docs/diagrams/data-flow.svg"><img src="docs/diagrams/data-flow.svg" alt="data flow diagram" width="100%"></a></p>
 
 Only hashes, times, wallet addresses and statuses are stored on-chain, because account data is public.
-
-## Encryption and keys
 
 <p align="center"><a href="docs/diagrams/encryption-lifecycle.svg"><img src="docs/diagrams/encryption-lifecycle.svg" alt="encryption lifecycle diagram" width="100%"></a></p>
 
@@ -150,31 +285,10 @@ Only hashes, times, wallet addresses and statuses are stored on-chain, because a
 
 <p align="center"><a href="docs/diagrams/shamir.svg"><img src="docs/diagrams/shamir.svg" alt="Shamir K-of-N diagram" width="100%"></a></p>
 
-## What is guaranteed, and the limits
+</details>
 
-<p align="center"><a href="docs/diagrams/threat-model.svg"><img src="docs/diagrams/threat-model.svg" alt="threat model diagram" width="100%"></a></p>
-
-| Guarantee | Provided by |
-|---|---|
-| No release and no open before the time | Solana program (cluster clock) |
-| Only listed people, once each, with their committed piece | Solana program |
-| Every attempt through the app, including refusals, is public | Seal account log (64 entries; extra attempts are counted) |
-| A changed file is caught before decryption | On-chain SHA-256 checked in the browser, plus AES-GCM |
-| Fewer than K pieces reveal nothing | Shamir secret sharing |
-| Only allow-listed wallets can open | Release service (wallet signature), not the program |
-
-| Limit | Detail |
-|---|---|
-| Not trustless | The release service holds the key for time-only files and receives released parts. A dishonest operator could decrypt early |
-| Upgradeable program | Whoever holds the deployer key can change the program |
-| The owner | The person who locks the file already has the original |
-| After opening | Nothing stops a photo of the file |
-| App-created wallets | That person's private link contains their key |
-| Chat | Two people per chat; "sealed until" and view once are enforced by the server; chat is not written on-chain |
-| Merge only | The program needs a future time, so these accept parts about 45 seconds after locking |
-| Network | Devnet only; the code has not been audited and mainnet is refused |
-
-## Tests
+<details>
+<summary><b>Tests</b></summary>
 
 Results from 28 November 2026. "Local validator" is `solana-test-validator`, a real Solana node on the development machine.
 
@@ -185,23 +299,14 @@ Results from 28 November 2026. "Local validator" is `solana-test-validator`, a r
 | Program behaviour | `npm run test:chain` | 15 / 15 on the local validator (with `--fill-log`); 14 / 14 on devnet | local validator, devnet |
 | Access, cancel, Premium over HTTP | `npm run test:access` | 22 / 22 passed | local validator, devnet |
 | Browser, offline | `npm run test:browser` | 3 passed | no chain |
-| Browser, end to end | `npm run test:e2e` | passed: lock 2-of-3, refuse early, release, open, auto-open, tamper | local validator |
+| Browser, end to end | `npm run test:e2e` | passed: lock 2-of-3, refuse early, release, open, auto-open, tamper | local validator, devnet (desktop and emulated Pixel 7) |
 
-Not covered by automated tests: signing with the Phantom and Solflare extensions (the tests sign the same messages and transactions with generated keys).
+Nine pages were also checked for fit on emulated Pixel 7 and iPhone SE screens. Not tested: real phones, and signing with the Phantom and Solflare wallets (the tests sign the same messages and transactions with generated keys).
 
-## Run locally
+</details>
 
-Needs Node 22+. Building and deploying the program also needs the [Solana CLI and Rust](https://solana.com/docs/intro/installation) (on Windows, inside WSL; the npm scripts call it for you).
-
-```sh
-npm ci
-cp .env.example .env     # set SEAL_ESCROW_SECRET; program:deploy writes the program id and operator key
-npm run dev:all          # http://localhost:8787
-```
-
-To test against a local validator, run `solana-test-validator`, set `SOLANA_CLUSTER=localnet` and `SOLANA_RPC_URLS=http://127.0.0.1:8899`, then deploy as below.
-
-## Deploy to devnet
+<details>
+<summary><b>Deploying, keys and hosting</b></summary>
 
 ```sh
 npm run program:build                       # tests and compiles the program
@@ -216,7 +321,10 @@ node --env-file=.env scripts/proof.js       # writes the Solana proof section ab
 
 **Hosting.** `vercel.json` sends every route through one function. Connect a Blob store and Upstash Redis, then add the `.env` values as environment variables.
 
-## Repository structure
+</details>
+
+<details>
+<summary><b>Repository structure and libraries</b></summary>
 
 ```
 solana/programs/sealed/    Anchor program (Rust) and rule tests
@@ -231,9 +339,9 @@ tests/                     Unit tests and Playwright browser suites
 docs/                      Project report, diagrams, brand images
 ```
 
-## Libraries
-
 Anchor 1.1.2 · @solana/web3.js 1.98.4 · bs58 · shamir-secret-sharing 0.0.4 (audited by Cure53 and Zellic) · @vercel/blob · qrcode-generator · esbuild and Playwright (development) · WebCrypto.
+
+</details>
 
 ## AI assistance and licence
 
