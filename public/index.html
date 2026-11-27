@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f5f3"><meta name="description" content="Lock a file so nobody can open it before the time you choose.">
+  <title>Sealed — Lock a file</title>
+  <link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="/style.css">
+</head>
+<body class="worker-app">
+<a class="skip-link" href="#workspace">Skip to main content</a>
+<div class="app-shell">
+  <aside class="sidebar">
+    <a class="brand" href="/"><img class="brand-logo" src="/logo.svg" alt="" width="34" height="34"><span><span class="brand-mark">Sealed</span><span class="brand-sub">files that open on time</span></span></a>
+    <nav class="workspace-nav" aria-label="Main menu">
+      <button data-view="overview" aria-current="page"><span class="nav-number">⌂</span> Home</button>
+      <button data-view="seal"><span class="nav-number">1</span> Lock a file</button>
+      <button data-view="seals"><span class="nav-number">2</span> My files</button>
+      <button data-view="exam"><span class="nav-number">3</span> Exam papers</button>
+      <button data-view="message"><span class="nav-number">4</span> Live chat</button>
+      <button data-view="plans"><span class="nav-number">5</span> Plans</button>
+    </nav>
+    <div class="sidebar-foot status-box"><p class="status-title"><span class="dot" id="chainDot"></span> <span id="chainState">CHECKING…</span></p><p>Files locked so far: <span id="sideSeals">—</span></p>
+      <details class="tech"><summary>Technical details</summary><p>Contract: <span id="sideContract">—</span></p><p>Service account: <span id="sideOps">—</span></p></details>
+      <a href="/verify">Check a locked file →</a><br><a href="/proof">Proof on the blockchain →</a></div>
+  </aside>
+  <main id="workspace" tabindex="-1">
+    <header class="workspace-header"><span class="crumb">SEALED / <b id="crumb">HOME</b></span><span class="header-right"><span class="last-sync">Updated: <span id="lastSync">—</span></span><span id="net" class="badge" role="status">Connecting…</span></span></header>
+
+    <section id="view-overview" class="workspace-view" aria-labelledby="overviewTitle">
+      <div class="page-title"><p class="eyebrow">Home</p><h1 id="overviewTitle" tabindex="-1">Lock a file. Nobody opens it early.</h1><p>Lock any photo, video, audio or document. Send it to one person or split it between people, and choose: it opens on a date and time, or only when the parts are merged. Every attempt is recorded on NEAR.</p></div>
+      <div class="start-row"><a class="btn big-btn" href="#seal">＋ Lock a new file</a><a class="btn ghost big-btn" href="#message">Start a private chat</a><a class="btn ghost big-btn" href="/verify">Check a locked file</a></div>
+      <div class="dash-grid">
+        <section class="panel"><h2 class="panel-title">Your files</h2>
+          <div class="stat-trio"><div><strong id="oTotal">0</strong><span>Total</span></div><div><strong id="oLocked">0</strong><span>Still locked</span></div><div><strong id="oOpen">0</strong><span>Time reached</span></div></div>
+          <ul id="oList" class="day-list"><li class="muted">You have not locked any files yet.</li></ul></section>
+        <section class="panel"><h2 class="panel-title">Alerts</h2><ol id="oAlerts" class="activity"><li class="muted">No alerts yet.</li></ol></section>
+        <section class="panel"><h2 class="panel-title">Next file to open</h2><div class="seal-anim small" aria-hidden="true"><svg viewBox="0 0 200 200" role="presentation"><rect class="frame" x="40" y="22" width="120" height="130"/><g class="pc pc1"><rect class="sheet" x="40" y="22" width="40" height="130"/><g class="plain"><rect x="45" y="44" width="30" height="3" rx="1.5"/><rect x="45" y="58" width="24" height="3" rx="1.5"/><rect x="45" y="72" width="28" height="3" rx="1.5"/><rect x="45" y="86" width="18" height="3" rx="1.5"/><rect x="45" y="100" width="30" height="3" rx="1.5"/><rect x="45" y="114" width="22" height="3" rx="1.5"/><rect x="45" y="128" width="26" height="3" rx="1.5"/></g><g class="cipher"><line x1="45" y1="45.5" x2="75" y2="45.5" stroke-dasharray="2 3"/><line x1="45" y1="59.5" x2="75" y2="59.5" stroke-dasharray="3 5"/><line x1="45" y1="73.5" x2="75" y2="73.5" stroke-dasharray="4 3"/><line x1="45" y1="87.5" x2="75" y2="87.5" stroke-dasharray="2 5"/><line x1="45" y1="101.5" x2="75" y2="101.5" stroke-dasharray="3 3"/><line x1="45" y1="115.5" x2="75" y2="115.5" stroke-dasharray="4 5"/><line x1="45" y1="129.5" x2="75" y2="129.5" stroke-dasharray="2 3"/></g><text class="pn" x="60" y="168">1</text></g><g class="pc pc2"><rect class="sheet" x="80" y="22" width="40" height="130"/><g class="plain"><rect x="85" y="44" width="30" height="3" rx="1.5"/><rect x="85" y="58" width="24" height="3" rx="1.5"/><rect x="85" y="72" width="28" height="3" rx="1.5"/><rect x="85" y="86" width="18" height="3" rx="1.5"/><rect x="85" y="100" width="30" height="3" rx="1.5"/><rect x="85" y="114" width="22" height="3" rx="1.5"/><rect x="85" y="128" width="26" height="3" rx="1.5"/></g><g class="cipher"><line x1="85" y1="45.5" x2="115" y2="45.5" stroke-dasharray="2 3"/><line x1="85" y1="59.5" x2="115" y2="59.5" stroke-dasharray="3 5"/><line x1="85" y1="73.5" x2="115" y2="73.5" stroke-dasharray="4 3"/><line x1="85" y1="87.5" x2="115" y2="87.5" stroke-dasharray="2 5"/><line x1="85" y1="101.5" x2="115" y2="101.5" stroke-dasharray="3 3"/><line x1="85" y1="115.5" x2="115" y2="115.5" stroke-dasharray="4 5"/><line x1="85" y1="129.5" x2="115" y2="129.5" stroke-dasharray="2 3"/></g><text class="pn" x="100" y="168">2</text></g><g class="pc pc3"><rect class="sheet" x="120" y="22" width="40" height="130"/><g class="plain"><rect x="125" y="44" width="30" height="3" rx="1.5"/><rect x="125" y="58" width="24" height="3" rx="1.5"/><rect x="125" y="72" width="28" height="3" rx="1.5"/><rect x="125" y="86" width="18" height="3" rx="1.5"/><rect x="125" y="100" width="30" height="3" rx="1.5"/><rect x="125" y="114" width="22" height="3" rx="1.5"/><rect x="125" y="128" width="26" height="3" rx="1.5"/></g><g class="cipher"><line x1="125" y1="45.5" x2="155" y2="45.5" stroke-dasharray="2 3"/><line x1="125" y1="59.5" x2="155" y2="59.5" stroke-dasharray="3 5"/><line x1="125" y1="73.5" x2="155" y2="73.5" stroke-dasharray="4 3"/><line x1="125" y1="87.5" x2="155" y2="87.5" stroke-dasharray="2 5"/><line x1="125" y1="101.5" x2="155" y2="101.5" stroke-dasharray="3 3"/><line x1="125" y1="115.5" x2="155" y2="115.5" stroke-dasharray="4 5"/><line x1="125" y1="129.5" x2="155" y2="129.5" stroke-dasharray="2 3"/></g><text class="pn" x="140" y="168">3</text></g><g class="lock"><path class="shackle" d="M92 22v-8a8 8 0 0 1 16 0v8"/><rect x="86" y="20" width="28" height="22" rx="3"/><circle cx="100" cy="31" r="2.6"/></g><g class="caps"><text class="cap c1" x="100" y="192">sealed</text><text class="cap c2" x="100" y="192">encrypted</text><text class="cap c3" x="100" y="192">split into 3</text><text class="cap c4" x="100" y="192">opened on time</text></g></svg></div><p class="countdown" id="oNext">—</p><p class="muted center" id="oNextLabel">Nothing waiting</p></section>
+        <section class="panel span-2"><h2 class="panel-title">How it works</h2>
+          <ol class="flow"><li><b>1. Choose any file</b><span>Photo, video, audio or document. It is encrypted on your own device. We never see the real file.</span></li><li><b>2. One person or split</b><span>Send it to one person, or split the key into parts for several people.</span></li><li><b>3. Time or merge</b><span>It opens on a date and time, or only when enough parts are merged.</span></li><li><b>4. Share and open</b><span>Send the link by WhatsApp, email or QR. Early attempts are refused and recorded on NEAR.</span></li></ol></section>
+        <section class="panel"><h2 class="panel-title">Blocked so far</h2><div class="info-list" id="oInfo"></div></section>
+      </div>
+    </section>
+
+    <section id="view-seal" class="workspace-view hidden" aria-labelledby="sealTitle">
+      <div class="page-title"><p class="eyebrow">Lock a file</p><h1 id="sealTitle" tabindex="-1">3 steps. About one minute.</h1><p>Photos, videos, audio, documents or anything else, up to 100 MB.</p></div>
+      <form id="sealForm" class="card" novalidate>
+        <h2><span class="step">1</span> Choose your file</h2>
+        <label for="file" class="drop"><span>Tap to choose a photo, video, audio, document or any file</span><input id="file" type="file" required></label>
+        <p class="field-note" id="fileInfo">No file chosen yet.</p>
+        <label for="label">Name for this file (people will see it)</label><input id="label" maxlength="120" placeholder="For example: Merger agreement, Q3 results, Tender bid" autocomplete="off">
+
+        <h2><span class="step">2</span> Who is it for?</h2>
+        <div class="mode-pick" role="radiogroup" aria-label="Who is it for">
+          <label class="mode"><input type="radio" name="mode" value="single" checked><span><b>One person</b><small>Send it to one person with a private link.</small></span></label>
+          <label class="mode"><input type="radio" name="mode" value="split"><span><b>Split between several people</b><small>The key is split into parts, one for each person (2 to 20).</small></span></label>
+        </div>
+        <div id="splitBox" class="hidden">
+          <p class="field-note">How many people, and how many must agree?</p>
+          <div class="preset-row" role="group" aria-label="Choices"><button type="button" class="secondary preset" data-k="2" data-n="2">Both of 2</button><button type="button" class="secondary preset" data-k="2" data-n="3">2 of 3 people</button><button type="button" class="secondary preset" data-k="3" data-n="5">3 of 5 people</button><button type="button" class="secondary preset" data-k="5" data-n="7">5 of 7 people</button></div>
+          <details class="more"><summary>Other number</summary><div class="grid"><div><label for="n">Number of people</label><input id="n" type="number" min="2" max="20" value="3"></div><div><label for="k">How many must agree</label><input id="k" type="number" min="1" max="20" value="2"></div></div></details>
+          <p class="when" id="kHint"></p>
+          <div id="holders" class="holders"></div>
+        </div>
+
+
+        <h2><span class="step">3</span> How does it unlock?</h2>
+        <div class="mode-pick" role="radiogroup" aria-label="How does it unlock">
+          <label class="mode"><input type="radio" name="unlock" value="time" checked><span><b>On a date and time</b><small>Nobody can open it before the time you pick.</small></span></label>
+          <label class="mode"><input type="radio" name="unlock" value="merge"><span><b>Only when the parts are merged</b><small>No time. It opens only when enough people merge their parts.</small></span></label>
+        </div>
+        <div id="timeBox">
+        <div class="preset-row big"><button type="button" class="secondary quick" data-min="2">In 2 minutes</button><button type="button" class="secondary quick" data-min="10">In 10 minutes</button><button type="button" class="secondary quick" data-min="60">In 1 hour</button><button type="button" class="secondary quick" data-min="1440">Tomorrow</button></div>
+        <div class="grid"><div><label for="unlockAt">Or pick an exact date and time</label><input id="unlockAt" type="datetime-local" step="1" required></div><div><label for="tz">Time zone</label><select id="tz"><option value="local">My time</option><option value="Asia/Kolkata">India time (IST)</option><option value="UTC">World time (UTC)</option></select></div></div>
+        <p class="when" id="unlockPreview"></p>
+
+        </div>
+        <p class="when hidden" id="mergeNote"></p>
+
+        <details class="more"><summary>More options (alerts, who can open)</summary>
+          <h3>Send me alerts</h3>
+          <div class="grid"><div><label for="ownerEmail">My email</label><input id="ownerEmail" type="email" autocomplete="email"></div><div><label for="ownerPhone">My WhatsApp number</label><input id="ownerPhone" type="tel" placeholder="+91…" autocomplete="tel"></div></div>
+          <h3>Only these people can open it</h3>
+          <label for="viewers">Their NEAR accounts, separated by commas (leave empty to let anyone with the link open it)</label>
+          <input id="viewers" placeholder="name.testnet, other.testnet" autocomplete="off" spellcheck="false">
+          <p class="field-note">They will confirm who they are with their NEAR wallet app before the file opens.</p>
+          <div id="viewerCheck" class="resolve-list" aria-live="polite"></div>
+          <label for="createToken" id="createTokenLabel" class="hidden">Access code (from the site owner)</label><input id="createToken" type="password" class="hidden" autocomplete="off">
+        </details>
+        <div class="capture-footer"><button id="sealBtn" type="submit" class="big-btn">Lock my file</button><span class="muted" id="sealStatus" role="status"></span></div>
+      </form>
+      <section id="sealed" class="card hidden" aria-live="polite">
+        <p class="eyebrow">Done: your file is locked</p><h2 id="sealedTitle"></h2>
+        <p id="sealedSummary"></p>
+        <h3>Share it</h3>
+        <div class="share-grid" id="shareBox"></div>
+        <div id="holderLinks" class="hidden"><h3>Now send each trusted person their own link</h3><p class="warn-note">Each link is a piece of the key. It is shown only once and is not saved. Send each link only to that person.</p><ol id="holderList" class="holder-links"></ol></div>
+      </section>
+    </section>
+
+    <section id="view-seals" class="workspace-view hidden" aria-labelledby="sealsTitle">
+      <div class="page-title"><p class="eyebrow">My locked files</p><h1 id="sealsTitle" tabindex="-1">Your files and their countdowns.</h1><p>Files you locked on this device, with share buttons and alerts.</p></div>
+      <div id="sealCards"></div>
+    </section>
+
+    <section id="view-exam" class="workspace-view hidden" aria-labelledby="examTitle">
+      <div class="page-title"><p class="eyebrow">Exam papers</p><h1 id="examTitle" tabindex="-1">A different paper for every centre. Find who leaked it.</h1><p>Every exam centre gets the same questions, but in a different order and wording. If a paper leaks, paste it here and we tell you which centre it came from. This works on your device; no AI service is used.</p></div>
+      <section class="card"><h2><span class="step">1</span> Make the papers</h2>
+        <label for="examText">Type or paste your questions. Start each with "Q:", put choices as "A)", "B)"… and add * after the right answer. Leave an empty line between questions.</label>
+        <textarea id="examText" rows="10" spellcheck="false" placeholder="Q: What is 2 + 2?&#10;A) 3&#10;B) 4 *&#10;C) 5"></textarea>
+        <div class="grid"><div><label for="examTitleIn">Exam name</label><input id="examTitleIn" maxlength="80" placeholder="For example: Maths, Class 10"></div><div><label for="centres">Number of exam centres</label><input id="centres" type="number" min="2" max="50" value="3"></div></div>
+        <div class="row"><button id="genVersions" class="big-btn">Make one paper per centre</button></div>
+        <div id="versions" class="version-grid"></div></section>
+      <section class="card hidden" id="auditCard"><h2><span class="step">2</span> Check they are fair</h2><p id="auditVerdict"></p><ol id="auditRows" class="activity"></ol></section>
+      <section class="card hidden" id="investCard"><h2><span class="step">3</span> Find a leak</h2>
+        <label for="leakText">Paste the leaked text here (even part of it, or retyped)</label><textarea id="leakText" rows="6"></textarea>
+        <div class="row"><button id="trace">Find which centre</button></div>
+        <div id="traceResult" class="result hidden" aria-live="polite"></div>
+        <div id="anchorBox" class="hidden"><label for="anchorSeal">Save a permanent public record of this report, under one of your locked files</label><select id="anchorSeal"></select><button id="anchorReport" class="secondary">Save record</button><p id="anchorStatus" class="field-note"></p></div>
+      </section>
+    </section>
+
+    <section id="view-message" class="workspace-view hidden" aria-labelledby="msgTitle">
+      <div class="page-title"><p class="eyebrow">Live chat</p><h1 id="msgTitle" tabindex="-1">Chat privately with one person.</h1><p>Like WhatsApp, but end-to-end encrypted with a key only you two have. Send messages, photos, videos, documents, audio and voice notes, set a message to open later, or make it view once.</p></div>
+      <div class="msg-layout"><div class="msg-main">
+      <form id="chatNewForm" class="card chat-new">
+        <h2><span class="step">1</span> Start a new chat</h2>
+        <label for="chatName">Your name (they will see it)</label><input id="chatName" maxlength="40" required placeholder="Your name">
+        <div class="capture-footer"><button id="chatNewBtn" type="submit" class="big-btn">Start chat and get invite link</button><span class="muted">Free. No wallet needed.</span></div>
+      </form>
+      <section class="card"><h2><span class="step">2</span> My chats</h2><ul class="chat-list" id="chatList"></ul></section>
+      <details class="more" id="secretLink"><summary>Or send a one-time secret link (no replies, opens at a time, recorded on NEAR)</summary>
+      <form id="msgForm" class="card" novalidate>
+        <h2><span class="step">1</span> Write your message</h2>
+        <label for="msgText">Message</label><textarea id="msgText" rows="5" maxlength="20000" placeholder="Type your message"></textarea>
+        <label for="msgFile" class="drop"><span>Add a photo or file (optional)</span><input id="msgFile" type="file"></label>
+        <p class="field-note" id="msgFileInfo">No photo or file added.</p>
+        <label for="msgFrom">From (shown before opening, optional)</label><input id="msgFrom" maxlength="60" placeholder="Your name">
+
+        <h2><span class="step">2</span> When can it be read?</h2>
+        <div class="mode-pick" role="radiogroup" aria-label="When">
+          <label class="mode"><input type="radio" name="msgWhen" value="soon" checked><span><b>In about 30 seconds</b><small>The blockchain needs a time in the future, so it opens about 30 seconds after you send it.</small></span></label>
+          <label class="mode"><input type="radio" name="msgWhen" value="at"><span><b>At a time I choose</b><small>For birthdays, results or surprises.</small></span></label>
+        </div>
+        <div id="msgAtBox" class="hidden"><label for="msgAt">Date and time (my time)</label><input id="msgAt" type="datetime-local" step="1"></div>
+
+        <h2><span class="step">3</span> Privacy</h2>
+        <label class="check-row"><input type="checkbox" id="msgOnce" checked> View once: destroy it after it is opened the first time</label>
+        <label for="msgOnly">Only this NEAR account can read it (optional)</label><input id="msgOnly" placeholder="name.testnet" autocomplete="off" spellcheck="false">
+        <p class="field-note" id="msgOnlyCheck"></p>
+        <div class="capture-footer"><button id="msgBtn" type="submit" class="big-btn">Send secret message</button><span class="muted" id="msgStatus" role="status"></span></div>
+      </form>
+      <section id="msgSent" class="card hidden" aria-live="polite"><p class="eyebrow">Sent</p><h2>Your secret message is ready</h2><p id="msgSummary"></p><div id="msgShare"></div><div class="row"><button type="button" id="msgAgain" class="secondary">Write another message</button></div></div>
+      </div>
+    </section></details>
+    </section>
+
+    <section id="view-plans" class="workspace-view hidden" aria-labelledby="plansTitle">
+      <div class="page-title"><p class="eyebrow">Plans</p><h1 id="plansTitle" tabindex="-1">Free to start. Premium when you need more.</h1><p>Premium is paid in NEAR (test network). Payment goes to a smart contract, and anyone can check it on the public record.</p></div>
+      <div class="plan-grid">
+        <section class="panel plan"><h2>Free</h2><p class="price">0 NEAR</p><ul class="tick" id="freeList"></ul></section>
+        <section class="panel plan premium"><h2>Premium</h2><p class="price" id="planPrice">— NEAR / month</p><ul class="tick" id="premiumList"></ul></section>
+      </div>
+      <section class="card"><h2>My plan</h2>
+        <p id="planStatus">You are on the Free plan.</p>
+        <div class="row"><button id="planConnect" class="secondary">Connect my NEAR wallet</button><span id="planWallet" class="muted"></span></div>
+        <div class="grid"><div><label for="planMonths">Months</label><select id="planMonths"><option value="1">1 month</option><option value="3">3 months</option><option value="6">6 months</option><option value="12">12 months</option></select></div></div>
+        <div class="row"><button id="planBuy" class="big-btn">Upgrade with NEAR</button><button id="planProve" class="secondary">I already paid: activate Premium here</button></div>
+        <p class="field-note" id="planNote">Upgrading asks your NEAR wallet to send the payment to the plans contract. Then confirm once with your wallet so this browser knows it is you.</p>
+        <p id="planResult"></p>
+      </section>
+    </section>
+
+    <footer class="app-footer"><span>Sealed</span><a href="/verify">Check a locked file</a><span>Test network · not legal advice</span></footer>
+  </main>
+</div>
+<script type="module" src="/app.js"></script>
+<script type="module" src="/exam-ui.js"></script>
+<script type="module" src="/message-ui.js"></script>
+<script type="module" src="/plans-ui.js"></script>
+</body>
+</html>
