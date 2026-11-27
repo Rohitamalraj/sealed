@@ -13,7 +13,8 @@ Built for the **Best App Overall on Solana** track.
 | | |
 |---|---|
 | **Live demo** | **<https://sealed-solana.vercel.app>** (Solana devnet) |
-| **Demo video (under 3 minutes)** | `DEMO_VIDEO_URL` |
+| **Demo video (under 3 minutes)** | Not recorded yet |
+| **Source code** | <https://github.com/Rohitamalraj/sealed> |
 | **Program ID (devnet)** | `GiERaEA1caXKPVfqJAh8XEHd4zQE12UhDvqiZfSQiwoZ` · [explorer](https://explorer.solana.com/address/GiERaEA1caXKPVfqJAh8XEHd4zQE12UhDvqiZfSQiwoZ?cluster=devnet) |
 | **Config account (PDA)** | `CnjTgnEhg1fPStdeBTthQrr1jXwsyGr12AcD4eq32QAZ` |
 | **Program code** | [`program/src/lib.rs`](program/src/lib.rs) (instructions) · [`program/src/state.rs`](program/src/state.rs) (accounts and rules) |
