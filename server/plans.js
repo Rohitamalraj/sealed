@@ -1,6 +1,6 @@
-// Free and Premium plans. Premium is bought with the program's subscribe instruction, read live
-// from the buyer's plan account on Solana (cached 60 s), and proven by the buyer once with a wallet
-// signature. The server then issues a signed 24-hour pass so the browser does not have to sign every lock.
+// Free and Premium plans. Premium is bought with the program's Subscribe instruction (paid in SOL),
+// read live from the buyer's plan account on Solana (cached 60 s), and proven once with a wallet signature. The
+// server then issues a signed 24-hour pass so the browser does not have to sign every lock.
 import { createHmac, timingSafeEqual } from 'node:crypto';
 
 export function planLimits(env = process.env) {
@@ -11,22 +11,21 @@ export function planLimits(env = process.env) {
   };
 }
 
-export function createPlans({ chain, kv, secret, enabled = true, now = Date.now }) {
+export function createPlans({ chain, kv, secret, contract, now = Date.now }) {
   const cache = new Map();
   const passKey = createHmac('sha256', 'sealed-plan-pass-v1').update(String(secret || '')).digest();
   async function plan(account) {
-    if (!enabled) return { account, active: false, premiumUntilMs: 0 };
+    if (!contract) return { account, active: false, premiumUntilMs: 0 };
     const hit = cache.get(account);
     if (hit && now() - hit.at < 60_000) return hit.value;
     const p = await chain.getPlan(account);
-    const value = { account, active: Boolean(p.active), premiumUntilMs: Number(p.premiumUntilMs) };
-    // Only Premium is cached: right after a payment the RPC may still answer with the old state.
-    if (value.active) cache.set(account, { at: now(), value });
+    const value = { account, active: Boolean(p.active), premiumUntilMs: Number(p.premium_until_ms) };
+    cache.set(account, { at: now(), value });
     return value;
   }
   const sign = (body) => createHmac('sha256', passKey).update(body).digest('base64url');
   return {
-    enabled,
+    contract,
     plan,
     issuePass(account) {
       const body = Buffer.from(JSON.stringify({ account, exp: now() + 24 * 3600_000 })).toString('base64url');

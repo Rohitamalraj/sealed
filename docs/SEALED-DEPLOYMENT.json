@@ -1,15 +1,23 @@
 {
+  "chain": "solana",
   "cluster": "devnet",
-  "programId": "7FYbVgXy7t3ghPWKYTY9wFZjWtMfPuwMbAHKPtRdS3ax",
-  "owner": "2GwTB38CAiLp7Bb2xVV7pXVgK5xjHo1hP7j67gU3EYMA",
-  "operator": "241Xiy83BKMA8TB5ptS7pSHxaazU2rZfH5qSaXsiwn5i",
-  "programSha256": "ee97f314142867d704cd2917d38eabdc9277f00d6a9ff2ff26e1c7f22bbfbd9d",
-  "deployTx": "4yQjSwrSXQ1qzS4ikEzWAokHMXy2nE1nRnXA49iMrpNNgMnQwPZ13a6v2eFuzqqxzcXNQhQU3ewCiLfFbNtMWCW2",
-  "initializeTx": "23sSqocaCrCbRfSJnhNsD7d97AY9scm59eHA3JJs8uepH9QXLYrLGHYTnaYkxgLmufjqwWWX69EtniDyu4BYRfXx",
-  "deployedAt": "2026-11-27T20:01:48.798Z",
-  "upgrades": [],
-  "explorer": {
-    "program": "https://explorer.solana.com/address/7FYbVgXy7t3ghPWKYTY9wFZjWtMfPuwMbAHKPtRdS3ax?cluster=devnet",
-    "deployTx": "https://explorer.solana.com/tx/4yQjSwrSXQ1qzS4ikEzWAokHMXy2nE1nRnXA49iMrpNNgMnQwPZ13a6v2eFuzqqxzcXNQhQU3ewCiLfFbNtMWCW2?cluster=devnet"
-  }
+  "contract": "GiERaEA1caXKPVfqJAh8XEHd4zQE12UhDvqiZfSQiwoZ",
+  "program": "GiERaEA1caXKPVfqJAh8XEHd4zQE12UhDvqiZfSQiwoZ",
+  "configAccount": "CnjTgnEhg1fPStdeBTthQrr1jXwsyGr12AcD4eq32QAZ",
+  "owner": "8voZwqnd9z2ELAD86Ma4sao4H4aCA3wx99RZMF2dZEhv",
+  "operator": "Fxg5scH8CjoQmP5Ky6vLVAtJZuf7cP9StWsEBFC9g12v",
+  "deployTx": "2FtwiqiBQ1oykGA4boQxnFnDB8EnChoHAtfFHKodh2yqn8pdLDveqT6F49xKi2wNjFnLuYJL3PB9kBWS7P2mJug",
+  "initTx": "2Zypdf8LRo8ZS68bh8tvnmiyyVpY2zbexnQCfBhAnyC1Eu2TPubJ843qSZH4P5xZFRq2Vy7rSHwvceMZxdzEoBeV",
+  "fundTx": "2mzFy46brSQGZV92rZFFEy1h6ktGEbCd7U8j4ZLQ7MHENBFwopr7R6aFXYYmwVaniceitCJzJA7uKnjb5L91Zr71",
+  "pricePerMonthLamports": "100000000",
+  "pricePerMonthSol": 0.1,
+  "explorer": "https://explorer.solana.com/address/GiERaEA1caXKPVfqJAh8XEHd4zQE12UhDvqiZfSQiwoZ?cluster=devnet",
+  "recordedAt": "2026-11-25T12:32:58.229Z",
+  "upgrades": [
+    {
+      "tx": "4gGfYaFTcxxiHe93UHkM6pxJ4VfZLYjh9wYmReYFhCMGMrjpKpE9hMZCdfB5NuyWvMXzYzXKD9m8yUvSargMvvc5",
+      "at": "2026-11-25",
+      "note": "Program log prefix changed to SEALED_EVENT:"
+    }
+  ]
 }

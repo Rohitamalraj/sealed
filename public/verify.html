@@ -7,19 +7,29 @@
   <link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="/style.css">
 </head>
 <body class="landing">
-<header class="land-top"><a class="brand" href="/"><img class="brand-logo" src="/logo.svg" alt="" width="34" height="34"><span class="brand-mark">Sealed</span><span class="brand-sub">check any file yourself</span></a><nav class="land-nav"><a href="/app">Lock a file</a></nav></header>
+<header class="land-top"><a class="brand" href="/"><img class="brand-logo" src="/logo.svg" alt="" width="34" height="34"><span class="brand-mark">Sealed</span><span class="brand-sub">check any file yourself</span></a><nav class="land-nav"><a href="/app">Lock a file</a><a href="/explorer">Explorer</a><a href="/proof">Proof</a></nav></header>
 <main class="open-main">
-  <div class="page-title"><p class="eyebrow">Check a locked file</p><h1>Is this file real, and who attempted to open it?</h1><p>Paste the link you were sent. We read the record directly from Solana, so you do not have to trust us.</p></div>
+  <div class="page-title"><p class="eyebrow">Check a locked file</p><h1>Is this file real, and who attempted to open it?</h1><p>Paste the link you were sent. Your browser asks Solana directly and never asks the Sealed server, so you do not have to trust us.</p></div>
+  <section class="panel chain-only" aria-label="Where this check comes from">
+    <p class="eyebrow">Read directly from the chain</p>
+    <dl class="chain-src">
+      <div><dt>Program</dt><dd><a id="programLink" target="_blank" rel="noopener"><code id="programId">…</code></a></dd></div>
+      <div><dt>Solana node</dt><dd><code id="rpcUrl">…</code></dd></div>
+      <div><dt>This seal's account</dt><dd><a id="sealLink" target="_blank" rel="noopener"><code id="sealAddr">shown after you check</code></a></dd></div>
+    </dl>
+    <p class="field-note">The answer below comes from the program's own account on Solana. Anyone can repeat this check with any Solana node.</p>
+  </section>
   <section class="panel">
     <label for="sealId">The link you were sent</label><input id="sealId" placeholder="Paste the link here" autocomplete="off">
     <label for="doc">Optional: a locked copy you downloaded, to check it was not changed</label><input id="doc" type="file" accept=".sealed,application/json">
     <div class="row"><button id="check" class="big-btn">Check</button></div>
   </section>
   <div id="verdict" class="verdict hidden" role="status"></div>
-  <section class="panel hidden" id="record"><h2 class="panel-title">What the record on Solana says</h2><div class="info-list" id="fields"></div></section>
+  <section class="panel hidden" id="record"><h2 class="panel-title">What the public record says</h2><div class="info-list" id="fields"></div></section>
   <section class="panel hidden" id="logBox"><h2 class="panel-title">Every attempt to open it</h2><ol id="log" class="activity"></ol></section>
 </main>
-<footer class="app-footer land-foot"><span>Sealed</span><a href="/">Home</a><span>Solana devnet</span></footer>
+<footer class="app-footer land-foot"><span>Sealed</span><a href="/">Home</a><a href="/explorer">Every seal on the chain</a><span>Solana devnet</span></footer>
 <script type="module" src="/verify.js"></script>
+<script type="module" src="/helper.js"></script>
 </body>
 </html>

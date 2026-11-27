@@ -10,5 +10,5 @@ export default defineConfig({
   use: { baseURL: 'http://localhost:18987', channel: process.env.PLAYWRIGHT_CHANNEL || 'chrome', headless: true, screenshot: 'only-on-failure' },
   webServer: { command: 'node scripts/build-client.js && node server/index.js', url: 'http://localhost:18987/api/config', reuseExistingServer: false,
     env: { SOLANA_CLUSTER: 'devnet', PORT: '18987', DATA_DIR: dataDir, SEAL_PROGRAM_ID: '', SEAL_OPS_SECRET_KEY: '', SEAL_ESCROW_SECRET: '',
-      SOLANA_RPC_URLS: 'https://api.devnet.solana.com', SOLANA_EXPLORER_URL: 'https://explorer.solana.com' } },
+      SOLANA_RPC_URLS: 'https://api.devnet.solana.com' } },
 });

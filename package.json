@@ -4,7 +4,7 @@
   "private": true,
   "license": "MIT",
   "type": "module",
-  "description": "Files nobody can open before a chosen second: K-of-N key holders, program-enforced unlock time and a public access log on Solana devnet.",
+  "description": "Files nobody can open before a chosen second: K-of-N key holders, a program-enforced unlock time and a public access log on Solana devnet.",
   "scripts": {
     "build": "node scripts/build-client.js",
     "start": "node --env-file-if-exists=.env server/index.js",
@@ -16,19 +16,22 @@
     "test:chain": "node --env-file-if-exists=.env scripts/chain-smoke.js",
     "test:chat": "node scripts/chat-smoke.js",
     "demo:video": "node scripts/demo-video.js",
-    "test:access": "node --env-file-if-exists=.env scripts/access-smoke.js",
-    "program:test": "node scripts/program.js test",
-    "program:build": "node scripts/program.js build",
-    "program:deploy": "node --env-file=.env scripts/deploy.js",
-    "plans:price": "node --env-file=.env scripts/set-plan-price.js"
+    "program:test": "cd program && cargo test",
+    "program:build": "cd program && cargo build-sbf",
+    "program:deploy": "solana program deploy program/target/deploy/sealed_solana.so --program-id program/target/deploy/sealed_solana-keypair.json --url devnet",
+    "solana:operator": "node scripts/solana-setup.js operator",
+    "solana:init": "node --env-file-if-exists=.env scripts/solana-setup.js init",
+    "solana:price": "node --env-file-if-exists=.env scripts/solana-setup.js price",
+    "test:chain-ui": "node scripts/browser-tests.js --config playwright.chain.config.js",
+    "test:prod": "node scripts/browser-tests.js --config playwright.prod.config.js"
   },
   "engines": {
-    "node": ">=22"
+    "node": "22.x"
   },
   "dependencies": {
+    "@noble/hashes": "1.8.0",
     "@solana/web3.js": "1.98.4",
     "@vercel/blob": "2.9.0",
-    "bs58": "6.0.0",
     "buffer": "6.0.3",
     "process": "0.11.10",
     "qrcode-generator": "1.4.4",
@@ -40,8 +43,11 @@
     "esbuild": "0.28.2"
   },
   "overrides": {
+    "nanoid": "5.1.16",
+    "decode-uri-component": "0.5.1",
+    "zod": "4.6.6",
     "rpc-websockets": {
-      "uuid": "11.1.1"
+      "uuid": "^9.0.1"
     }
   }
 }

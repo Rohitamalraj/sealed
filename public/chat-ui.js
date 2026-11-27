@@ -292,7 +292,24 @@ $('mic').onclick = async () => {
     rec.start(); recStart = Date.now(); $('mic').classList.add('rec'); $('mic').textContent = '■';
     const note = $('pending'); note.classList.remove('hidden');
     recTimer = setInterval(() => { const s = Math.floor((Date.now() - recStart) / 1000); note.textContent = `🔴 Recording ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} · tap ■ to send`; if (s >= 300) rec?.stop(); }, 250);
-  } catch { toast('Microphone not available. Allow microphone access to send voice messages.', 6000); rec = null; }
+  } catch (e) {
+    // One blanket message used to hide the cause, which made a blocked header look like a
+    // refused permission. Each case now says what to actually do about it.
+    const name = e?.name || '';
+    const msg = !window.isSecureContext
+      ? 'Voice messages need a secure connection (https). Open this page over https and try again.'
+      : !navigator.mediaDevices?.getUserMedia
+        ? 'This browser cannot record audio. Try Chrome, Edge, Firefox or Safari.'
+        : name === 'NotAllowedError'
+          ? 'Microphone blocked. Click the padlock in the address bar, allow the microphone for this site, then tap the mic again.'
+          : name === 'NotFoundError' || name === 'OverconstrainedError'
+            ? 'No microphone found. Plug one in or check your sound settings, then tap the mic again.'
+            : name === 'NotReadableError'
+              ? 'Your microphone is in use by another app. Close it, then tap the mic again.'
+              : `Could not start recording${name ? ` (${name})` : ''}. You can still send a file or a photo.`;
+    toast(msg, 7000);
+    rec = null;
+  }
 };
 async function shrink(file) {
   const bmp = await createImageBitmap(file);

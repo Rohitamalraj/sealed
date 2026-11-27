@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { memoryKv, upstashKv, kvConfig, limited } from '../server/kv.js';
+import { memoryKv, upstashKv, kvConfig, limited, prefixedKv } from '../server/kv.js';
 import { openCloudStore } from '../server/sealStore.js';
 
 // A small in-process stand-in for the Upstash REST API (one Redis shared by every "instance").
@@ -71,4 +71,35 @@ test('cloud seal store keeps metadata and alerts in Redis and reads ciphertext f
   assert.equal((await store.readAlerts('seal-abc123'))[0].chain.status, 'recorded');
   assert.equal(await store.readMeta('../etc'), null);
   await assert.rejects(store.saveFile('seal-abc123', blob), /directly to Blob/);
+});
+
+test('a key prefix keeps two deployments sharing one Redis apart', async () => {
+  const shared = memoryKv();
+  const a = prefixedKv(shared, 'sol:');
+  const b = prefixedKv(shared, 'other:');
+
+  await a.set('seal:abc', { from: 'solana' });
+  await b.set('seal:abc', { from: 'other' });
+  assert.deepEqual(await a.get('seal:abc'), { from: 'solana' });
+  assert.deepEqual(await b.get('seal:abc'), { from: 'other' });
+
+  await a.rpush('activity', 1); await a.rpush('activity', 2);
+  await b.rpush('activity', 9);
+  assert.deepEqual(await a.lrange('activity'), [1, 2]);
+  assert.deepEqual(await b.lrange('activity'), [9]);
+
+  // Counters, one-time tokens and deletes are namespaced too.
+  assert.equal(await a.incr('n'), 1);
+  assert.equal(await b.incr('n'), 1);
+  await a.set('t', 'x');
+  assert.equal(await b.take('t'), null);
+  assert.equal(await a.take('t'), 'x');
+
+  // The underlying store really holds both, under distinct keys.
+  assert.equal(await shared.get('sol:seal:abc') !== null, true);
+  assert.equal(await shared.get('other:seal:abc') !== null, true);
+  assert.equal(await shared.get('seal:abc'), null);
+
+  // No prefix leaves the store untouched, so a local run is unchanged.
+  assert.equal(prefixedKv(shared, ''), shared);
 });

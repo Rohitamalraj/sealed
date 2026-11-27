@@ -11,7 +11,7 @@
 <a class="skip-link" href="#main">Skip to content</a>
 <header class="land-top">
   <a class="brand" href="/"><img class="brand-logo" src="/logo.svg" alt="" width="34" height="34"><span class="brand-mark">Sealed</span><span class="tm">TM</span></a>
-  <nav class="land-nav" aria-label="Site"><a href="#features">Features</a><a href="#how">How it works</a><a href="#proof">Proof</a><a href="/app#plans">Plans</a></nav>
+  <nav class="land-nav" aria-label="Site"><a href="#features">Features</a><a href="#how">How it works</a><a href="#proof">Proof</a><a href="/explorer">Explorer</a><a href="/app#plans">Plans</a></nav>
   <div class="land-actions"><a class="nav-quiet" href="/verify">Check a file</a><a class="btn" href="/app#seal">Lock a file</a></div>
 </header>
 
@@ -23,7 +23,7 @@
       <p class="eyebrow">Files that open on time</p>
       <h1 class="lp-display">Sealed until<br><span class="rotator" id="rotator" aria-live="off">the signing</span></h1>
       <div class="lp-hero-foot">
-        <p class="lede">Lock each exam centre’s paper until exam time, and trace a leaked copy to its likely centre. The same lock works for contracts, company results, tender bids and wills. Every attempt through Sealed is recorded in public on Solana.</p>
+        <p class="lede">Contracts, government orders, company results, tender bids, wills or exam papers: lock any document until the second you choose. The Solana program refuses early opens, and every attempt is recorded in public.</p>
         <div class="hero-cta"><a class="btn big-btn" href="/app#seal">Lock a file now <span aria-hidden="true">→</span></a><a class="btn ghost big-btn" href="#story">▶ Watch how it works</a></div>
       </div>
       <p class="stage-label mono" id="stageLabel" aria-hidden="true"></p>
@@ -43,7 +43,7 @@
         <div class="st-person h1"><span>1</span><small>Person 1</small></div>
         <div class="st-person h2"><span>2</span><small>Person 2</small></div>
         <div class="st-person h3"><span>3</span><small>Person 3</small></div>
-        <div class="st-choice a"><span class="mono">OPTION A</span><b>⏰ On a date and time</b><small>Opens by itself at 14 Nov, 09:00</small></div>
+        <div class="st-choice a"><span class="mono">OPTION A</span><b>⏰ On a date and time</b><small>Can be opened from 14 Nov, 09:00</small></div>
         <div class="st-choice b"><span class="mono">OPTION B</span><b>🧩 Only when merged</b><small>Opens when the parts come together</small></div>
         <div class="st-clock"><div class="st-face"><i class="hh"></i><i class="mh"></i><b></b></div><span class="st-time mono"></span></div>
         <div class="st-thief"><span>?</span><small>Someone tries early</small></div>
@@ -70,9 +70,9 @@
   <section class="ticker" aria-label="Live numbers">
     <div class="ticker-track" id="ticker">
       <div class="tick-item"><strong id="sSeals">—</strong><span>files locked<small>SOLANA DEVNET</small></span></div>
-      <div class="tick-item"><strong id="sTx">—</strong><span>transactions recorded<small>ON SOLANA</small></span></div>
-      <div class="tick-item"><strong id="sBlocked">—</strong><span>early attempts blocked<small>LOGGED ON SOLANA</small></span></div>
-      <div class="tick-item"><strong>0</strong><span>people who can open early<small>NOT EVEN US</small></span></div>
+      <div class="tick-item"><strong id="sTx">—</strong><span>transactions recorded<small>PUBLIC RECORD</small></span></div>
+      <div class="tick-item"><strong id="sBlocked">—</strong><span>early attempts blocked<small>LOGGED ON CHAIN</small></span></div>
+      <div class="tick-item"><strong>0</strong><span>early opens the program allows<small>CHECKED ON-CHAIN</small></span></div>
       <div class="tick-item"><strong>256-bit</strong><span>encryption on your device<small>AES-GCM</small></span></div>
     </div>
   </section>
@@ -82,15 +82,16 @@
     <p class="eyebrow">Capabilities</p>
     <h2 class="lp-h2">Everything you need.<br><span class="muted-ink">Nothing you don't.</span></h2>
     <ol class="cap-list">
-      <li><span class="cap-n">01</span><div><h3>Lock until a time</h3><p>Pick a file and the exact second it may open. Before that, the program on Solana refuses every request.</p></div>
+      <li><span class="cap-n">01</span><div><h3>Start from your situation</h3><p>Pick what you actually have — board papers, a tender bid, a will, a reserved judgment — and the whole form fills itself in: who it is for, and how it unlocks.</p></div>
+      <li><span class="cap-n">02</span><div><h3>Lock until a time</h3><p>Pick a file and the exact second it may open. Before that, the Solana program refuses every request.</p></div>
         <svg class="cap-ic" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="40"/><path d="M60 32v28l18 12"/><circle cx="60" cy="60" r="3" class="fill"/></svg></li>
-      <li><span class="cap-n">02</span><div><h3>Split between trusted people</h3><p>Split the key into parts. Choose how many people must agree, like 3 of 5. Fewer than that learn nothing.</p></div>
+      <li><span class="cap-n">03</span><div><h3>Split between trusted people</h3><p>Split the key into parts. Choose how many people must agree, like 3 of 5. Fewer than that learn nothing.</p></div>
         <svg class="cap-ic" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="12" class="fill"/><circle cx="60" cy="60" r="26"/><circle cx="34" cy="26" r="6"/><circle cx="86" cy="26" r="6"/><circle cx="20" cy="60" r="6"/><circle cx="100" cy="60" r="6"/><circle cx="34" cy="94" r="6"/><circle cx="86" cy="94" r="6"/><path d="M38 31l14 18M82 31L68 49M26 60h22M94 60H72M38 89l14-18M82 89L68 71"/></svg></li>
-      <li><span class="cap-n">03</span><div><h3>Private live chat</h3><p>Chat with one person like WhatsApp, end-to-end encrypted. Messages can be sealed until a time or seen only once.</p></div>
+      <li><span class="cap-n">04</span><div><h3>Private live chat</h3><p>Chat with one person like WhatsApp, end-to-end encrypted. Messages can be sealed until a time or seen only once.</p></div>
         <svg class="cap-ic" viewBox="0 0 120 120" aria-hidden="true"><circle cx="30" cy="22" r="8"/><circle cx="90" cy="22" r="8"/><rect x="14" y="36" width="32" height="44"/><rect x="74" y="36" width="32" height="44"/><text x="30" y="63">A</text><text x="90" y="63">B</text><path d="M46 58h28" stroke-dasharray="4 4"/><circle cx="46" cy="58" r="3" class="fill"/><circle cx="60" cy="98" r="6"/></svg></li>
-      <li><span class="cap-n">04</span><div><h3>Question papers with leak tracing</h3><p>One version per exam centre or branch. If a copy leaks, paste it in and see which one it came from.</p></div>
+      <li><span class="cap-n">05</span><div><h3>Per-recipient copies, with leak tracing</h3><p>One wording per recipient — department, bidder, board member, branch or exam centre. If a copy leaks, paste it in and see whose it was.</p></div>
         <svg class="cap-ic" viewBox="0 0 120 120" aria-hidden="true"><rect x="28" y="16" width="64" height="88"/><path d="M40 36h40M40 50h32M40 64h40M40 78h24"/><circle cx="84" cy="86" r="14" class="bg"/><path d="M94 96l10 10"/></svg></li>
-      <li><span class="cap-n">05</span><div><h3>Every attempt on the record</h3><p>Early, blocked or allowed, every attempt is written to Solana. The owner gets an alert with time and device.</p></div>
+      <li><span class="cap-n">06</span><div><h3>Every attempt on the record</h3><p>Early, blocked or allowed, every attempt is written to Solana. The owner gets an alert with time and device.</p></div>
         <svg class="cap-ic" viewBox="0 0 120 120" aria-hidden="true"><path d="M60 12l38 14v30c0 26-17 44-38 52-21-8-38-26-38-52V26z"/><path d="M60 24l28 10v22c0 19-12 33-28 40z" class="shade"/><rect x="47" y="56" width="26" height="22" class="fill"/><path d="M52 56v-7a8 8 0 0 1 16 0v7"/></svg></li>
     </ol>
   </section>
@@ -119,15 +120,15 @@
   <!-- 5. Live public record status -->
   <section id="proof" class="lp-wrap lp-section split-2">
     <div>
-      <p class="eyebrow">Public record on Solana</p>
+      <p class="eyebrow">Public record</p>
       <h2 class="lp-h2">Checked live,<br><span class="muted-ink">not promised.</span></h2>
       <p class="lede">The program that enforces the time runs on Solana devnet. These values are read right now from it. Anyone can look them up.</p>
       <p><a class="btn" href="/proof">See every real transaction →</a></p>
     </div>
     <div class="status-panel">
       <div class="sp-head"><span class="mono">Solana devnet</span><span class="mono ok-ink" id="feedState"><span class="dot live"></span> connecting</span></div>
-      <div class="sp-row"><span class="dot"></span><div><b>Sealed program</b><small id="sContract">—</small></div><span class="mono" id="sLatency">—</span></div>
-      <div class="sp-row"><span class="dot"></span><div><b>Files locked</b><small>count kept by the program</small></div><span class="mono" id="sSeals2">—</span></div>
+      <div class="sp-row"><span class="dot"></span><div><b>Lock contract</b><small id="sContract">—</small></div><span class="mono" id="sLatency">—</span></div>
+      <div class="sp-row"><span class="dot"></span><div><b>Files locked</b><small>count kept by the contract</small></div><span class="mono" id="sSeals2">—</span></div>
       <div class="sp-row"><span class="dot"></span><div><b>Last recorded event</b><small id="sLastKind">—</small></div><span class="mono" id="sLastAt">—</span></div>
       <pre id="feed" class="feed" role="log">&gt; checking the public record…</pre>
       <div class="deploy-links" id="deployLinks"></div>
@@ -150,13 +151,13 @@
     <div>
       <p class="eyebrow">Security</p>
       <h2 class="lp-display-2">Trust is<br>not optional.</h2>
-      <p class="lede">Your file is scrambled before it leaves your device. The key is split, the time is enforced by a public Solana program, and nothing about it can be quietly changed.</p>
-      <div class="chips"><span>AES-256-GCM</span><span>Shamir K-of-N</span><span>Ed25519</span><span>SHA-256</span><span>Solana</span></div>
+      <p class="lede">Your file is scrambled before it leaves your device. The key is split, the time is enforced by a public smart contract, and nothing about it can be quietly changed.</p>
+      <div class="chips"><span>AES-256-GCM</span><span>Shamir K-of-N</span><span>Ed25519 signatures</span><span>SHA-256</span><span>Solana</span></div>
     </div>
     <div class="sec-cards">
       <div class="sec-card"><span class="sec-ic"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span><div><b>Encrypted on your device</b><p>We only ever store scrambled bytes.</p></div></div>
       <div class="sec-card"><span class="sec-ic"><svg viewBox="0 0 24 24"><path d="M4 6h5v12H4zM10 6h4v12h-4zM15 6h5v12h-5z"/></svg></span><div><b>Key split into parts</b><p>No single person or server can open it.</p></div></div>
-      <div class="sec-card"><span class="sec-ic"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg></span><div><b>Time enforced on Solana</b><p>The program refuses early opens, for everyone.</p></div></div>
+      <div class="sec-card"><span class="sec-ic"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg></span><div><b>Time enforced on Solana</b><p>The contract refuses early opens, for everyone.</p></div></div>
       <div class="sec-card"><span class="sec-ic"><svg viewBox="0 0 24 24"><path d="M14 3H6v18h12V7z"/><path d="M9 13l2 2 4-4"/></svg></span><div><b>Tamper check</b><p>A changed file will not open, and you are told.</p></div></div>
     </div>
   </section>
@@ -186,9 +187,9 @@
   <!-- 10. Guarantees and limits -->
   <section class="lp-wrap lp-section split-2 limits">
     <div><p class="eyebrow">What is guaranteed</p>
-      <ul class="tick"><li>Nobody can open it before the chosen time</li><li>Only the trusted people you chose can help open it, once each</li><li>Every attempt, even blocked ones, is recorded in public and cannot be deleted</li><li>If the file is changed, it will not open and you are told</li><li>Your exact location is never taken without your OK</li></ul></div>
+      <ul class="tick"><li>Solana refuses, and permanently records, every attempt made before the chosen time</li><li>For a split-key file the key never reaches our service, so only your trusted people can open it</li><li>Only the trusted people you chose can help open it, once each</li><li>Every attempt, even blocked ones, is recorded in public and cannot be deleted</li><li>If the file is changed, it will not open and you are told</li><li>Your exact location is never taken without your OK</li></ul></div>
     <div><p class="eyebrow">Honest limits</p>
-      <ul class="cross"><li>If our service and enough of your trusted people all work together, they could open it early</li><li>For "just the time" files, our service keeps the key until then</li><li>The person who locks the file already has the original</li><li>Once it opens, someone can still take a photo of it</li><li>Rough location from the internet connection can be wrong</li></ul></div>
+      <ul class="cross"><li>For a "just the time" file, our service keeps the key until then, so we are trusted not to release it early</li><li>If our service and enough of your trusted people all worked together, they could open a split-key file early</li><li>Our private chat enforces its timer on our server, not on Solana</li><li>The person who locks the file already has the original</li><li>Once it opens, someone can still take a photo of it</li><li>Rough location from the internet connection can be wrong</li></ul></div>
   </section>
 
   <!-- 11. Final call to action with the glyph art -->
@@ -209,5 +210,6 @@
   <nav aria-label="Footer"><a href="/app">App</a><a href="/verify">Check a file</a><a href="/proof">Proof</a><a href="https://github.com/Rohitamalraj/sealed" rel="noopener">Source code</a></nav>
 </footer>
 <script type="module" src="/landing.js"></script>
+<script type="module" src="/helper.js"></script>
 </body>
 </html>

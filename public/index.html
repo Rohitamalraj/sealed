@@ -13,15 +13,16 @@
     <a class="brand" href="/"><img class="brand-logo" src="/logo.svg" alt="" width="34" height="34"><span><span class="brand-mark">Sealed</span><span class="brand-sub">files that open on time</span></span></a>
     <nav class="workspace-nav" aria-label="Main menu">
       <button data-view="overview" aria-current="page"><span class="nav-number">⌂</span> Home</button>
+      <button data-view="write"><span class="nav-number">✎</span> Write a document</button>
       <button data-view="seal"><span class="nav-number">1</span> Lock a file</button>
       <button data-view="seals"><span class="nav-number">2</span> My files</button>
-      <button data-view="exam"><span class="nav-number">3</span> Exam papers</button>
+      <button data-view="exam"><span class="nav-number">3</span> Trace a leak</button>
       <button data-view="message"><span class="nav-number">4</span> Live chat</button>
       <button data-view="plans"><span class="nav-number">5</span> Plans</button>
     </nav>
     <div class="sidebar-foot status-box"><p class="status-title"><span class="dot" id="chainDot"></span> <span id="chainState">CHECKING…</span></p><p>Files locked so far: <span id="sideSeals">—</span></p>
-      <details class="tech"><summary>Technical details</summary><p>Program: <span id="sideContract">—</span></p><p>Service wallet: <span id="sideOps">—</span></p></details>
-      <a href="/verify">Check a locked file →</a><br><a href="/proof">Proof on Solana →</a></div>
+      <details class="tech"><summary>Technical details</summary><p>Contract: <span id="sideContract">—</span></p><p>Service account: <span id="sideOps">—</span></p></details>
+      <a href="/verify">Check a locked file →</a><br><a href="/proof">Proof on the blockchain →</a></div>
   </aside>
   <main id="workspace" tabindex="-1">
     <header class="workspace-header"><span class="crumb">SEALED / <b id="crumb">HOME</b></span><span class="header-right"><span class="last-sync">Updated: <span id="lastSync">—</span></span><span id="net" class="badge" role="status">Connecting…</span></span></header>
@@ -41,8 +42,46 @@
       </div>
     </section>
 
+    <section id="view-write" class="workspace-view hidden" aria-labelledby="writeTitle">
+      <div class="page-title"><p class="eyebrow">Write a document</p><h1 id="writeTitle" tabindex="-1">Write it here, then lock it.</h1><p>A full editor for any job: board resolutions, office orders, tender bids, wills, offer letters, question papers, press releases. Start from a template for your work, write and format it, then lock it in one click with the right recipients already set. It stays on your device until you lock it.</p></div>
+      <section class="card">
+        <h2>Start from a template</h2>
+        <div class="playbook-sectors" id="tplSectors" role="tablist" aria-label="Template sector"></div>
+        <div class="tpl-row" id="tplGrid"></div>
+      </section>
+      <section class="card editor-card">
+        <div class="ed-top"><input id="docName" class="ed-name" maxlength="120" value="Untitled document" aria-label="Document name"><span class="field-note" id="edSaved">Saved on this device</span></div>
+        <div class="ed-toolbar" id="edToolbar" role="toolbar" aria-label="Formatting">
+          <span class="ed-group"><button data-cmd="undo" title="Undo (Ctrl+Z)">↶</button><button data-cmd="redo" title="Redo (Ctrl+Y)">↷</button></span>
+          <span class="ed-group"><select id="edBlock" title="Style" aria-label="Paragraph style"><option value="P">Normal</option><option value="H1">Heading 1</option><option value="H2">Heading 2</option><option value="H3">Heading 3</option><option value="BLOCKQUOTE">Quote</option><option value="PRE">Code</option></select>
+            <select id="edFont" title="Font" aria-label="Font"><option value="">Default font</option><option>Georgia</option><option>Times New Roman</option><option>Arial</option><option>Calibri</option><option>Courier New</option></select>
+            <select id="edSize" title="Font size" aria-label="Font size"><option value="">Size</option><option value="2">Small</option><option value="3">Normal</option><option value="4">Large</option><option value="5">Larger</option><option value="6">Huge</option></select></span>
+          <span class="ed-group"><button data-cmd="bold" title="Bold (Ctrl+B)"><b>B</b></button><button data-cmd="italic" title="Italic (Ctrl+I)"><i>I</i></button><button data-cmd="underline" title="Underline (Ctrl+U)"><u>U</u></button><button data-cmd="strikeThrough" title="Strikethrough"><s>S</s></button><button data-cmd="subscript" title="Subscript">x₂</button><button data-cmd="superscript" title="Superscript">x²</button>
+            <label class="ed-color" title="Text colour">A<input type="color" id="edColor" value="#b42318" aria-label="Text colour"></label><label class="ed-color hl" title="Highlight">▮<input type="color" id="edHilite" value="#fff59d" aria-label="Highlight colour"></label></span>
+          <span class="ed-group"><button data-cmd="justifyLeft" title="Align left">⇤</button><button data-cmd="justifyCenter" title="Centre">≡</button><button data-cmd="justifyRight" title="Align right">⇥</button><button data-cmd="justifyFull" title="Justify">☰</button></span>
+          <span class="ed-group"><button data-cmd="insertUnorderedList" title="Bullets">• List</button><button data-cmd="insertOrderedList" title="Numbering">1. List</button><button data-cmd="outdent" title="Decrease indent">⇠</button><button data-cmd="indent" title="Increase indent">⇢</button></span>
+          <span class="ed-group"><button data-act="link" title="Insert link">Link</button><button data-act="table" title="Insert table">Table</button><button data-act="hr" title="Page line">―</button><button data-act="date" title="Insert today's date">Date</button><button data-act="sign" title="Insert signature block">Signature</button><button data-cmd="removeFormat" title="Clear formatting">Clear</button></span>
+          <span class="ed-group"><button data-act="find" title="Find and replace (Ctrl+H)">Find</button><button data-act="print" title="Print or save as PDF">Print/PDF</button><button data-act="docx" title="Download for Microsoft Word">Word</button><button data-act="txt" title="Download as plain text">.txt</button><button data-act="open" title="Open a .txt, .html or .doc file">Open</button><input type="file" id="edOpen" accept=".txt,.html,.htm,.doc,.md" hidden></span>
+        </div>
+        <div class="ed-find hidden" id="edFind"><input id="edFindIn" placeholder="Find"><input id="edReplIn" placeholder="Replace with"><button type="button" id="edFindNext" class="secondary">Find next</button><button type="button" id="edReplAll" class="secondary">Replace all</button><span class="field-note" id="edFindMsg"></span></div>
+        <div class="ed-page-wrap"><article id="editor" class="ed-page" contenteditable="true" spellcheck="true" aria-label="Document"></article></div>
+        <div class="ed-status"><span id="edCount">0 words</span><span id="edTpl"></span></div>
+        <div class="row"><button type="button" id="edLock" class="big-btn">Lock this document →</button><button type="button" id="edTrace" class="secondary">Make traceable copies</button></div>
+        <p class="field-note">"Lock this document" saves it as a file and opens the lock form with the right setup for this template. "Make traceable copies" sends the text to Trace a leak.</p>
+      </section>
+    </section>
+
     <section id="view-seal" class="workspace-view hidden" aria-labelledby="sealTitle">
       <div class="page-title"><p class="eyebrow">Lock a file</p><h1 id="sealTitle" tabindex="-1">3 steps. About one minute.</h1><p>Photos, videos, audio, documents or anything else, up to 100 MB.</p></div>
+
+      <section class="card playbook-card" id="playbookCard">
+        <h2>Start from your situation <span class="field-note" style="display:inline">(optional)</span></h2>
+        <p class="field-note">Pick what you are actually locking. It sets up who it is for and how it unlocks — you can still change anything below.</p>
+        <div class="playbook-sectors" id="pbSectors" role="tablist" aria-label="Sector"></div>
+        <div class="playbook-grid" id="pbGrid"></div>
+        <div class="playbook-detail hidden" id="pbDetail"></div>
+      </section>
+
       <form id="sealForm" class="card" novalidate>
         <h2><span class="step">1</span> Choose your file</h2>
         <label for="file" class="drop"><span>Tap to choose a photo, video, audio, document or any file</span><input id="file" type="file" required></label>
@@ -81,8 +120,8 @@
           <div class="grid"><div><label for="ownerEmail">My email</label><input id="ownerEmail" type="email" autocomplete="email"></div><div><label for="ownerPhone">My WhatsApp number</label><input id="ownerPhone" type="tel" placeholder="+91…" autocomplete="tel"></div></div>
           <h3>Only these people can open it</h3>
           <label for="viewers">Their Solana wallet addresses, separated by commas (leave empty to let anyone with the link open it)</label>
-          <input id="viewers" placeholder="Wallet address, wallet address" autocomplete="off" spellcheck="false">
-          <p class="field-note">They will confirm who they are with their Solana wallet before the file opens.</p>
+          <input id="viewers" placeholder="Solana wallet addresses (base58)" autocomplete="off" spellcheck="false">
+          <p class="field-note">They will confirm who they are with their Solana wallet (Phantom, Solflare or Backpack) before the file opens.</p>
           <div id="viewerCheck" class="resolve-list" aria-live="polite"></div>
           <label for="createToken" id="createTokenLabel" class="hidden">Access code (from the site owner)</label><input id="createToken" type="password" class="hidden" autocomplete="off">
         </details>
@@ -103,17 +142,17 @@
     </section>
 
     <section id="view-exam" class="workspace-view hidden" aria-labelledby="examTitle">
-      <div class="page-title"><p class="eyebrow">Exam papers</p><h1 id="examTitle" tabindex="-1">A different paper for every centre. Find who leaked it.</h1><p>Every exam centre gets the same questions, but in a different order and wording. If a paper leaks, paste it here and we tell you which centre it came from. This works on your device; no AI service is used.</p></div>
-      <section class="card"><h2><span class="step">1</span> Make the papers</h2>
-        <label for="examText">Type or paste your questions. Start each with "Q:", put choices as "A)", "B)"… and add * after the right answer. Leave an empty line between questions.</label>
-        <textarea id="examText" rows="10" spellcheck="false" placeholder="Q: What is 2 + 2?&#10;A) 3&#10;B) 4 *&#10;C) 5"></textarea>
-        <div class="grid"><div><label for="examTitleIn">Exam name</label><input id="examTitleIn" maxlength="80" placeholder="For example: Maths, Class 10"></div><div><label for="centres">Number of exam centres</label><input id="centres" type="number" min="2" max="50" value="3"></div></div>
-        <div class="row"><button id="genVersions" class="big-btn">Make one paper per centre</button></div>
+      <div class="page-title"><p class="eyebrow">Trace a leak</p><h1 id="examTitle" tabindex="-1">A different copy for every recipient. Find who leaked it.</h1><p>Give each recipient the same content in a different order and wording, then, if a copy leaks, paste it here and we tell you which recipient it came from. Use it for a government order going to several departments, a policy draft out for comment, tender documents sent to bidders, board papers before results day, a press release under embargo, or an exam paper going to several centres. It works on your device; no AI service is used.</p></div>
+      <section class="card"><h2><span class="step">1</span> Make one copy per recipient</h2>
+        <p class="field-note">Start from your own work, or load an example: <span class="ex-row"><button type="button" class="chip" data-ex="order">Government order</button><button type="button" class="chip" data-ex="tender">Tender requirements</button><button type="button" class="chip" data-ex="board">Board resolution</button><button type="button" class="chip" data-ex="hr">HR policy</button><button type="button" class="chip" data-ex="exam">Exam paper</button></span></p><label for="examText">Paste your document, one numbered item per block. Number them <code>1.</code>, bullet them <code>-</code>, or write <code>Q:</code> — all work. Leave an empty line between items. Options are optional: add <code>A)</code>, <code>B)</code> lines only if the item has choices, and mark a preferred one with <code>*</code> if there is one.</label>
+        <textarea id="examText" rows="10" spellcheck="false" placeholder="1. All field offices shall apply the revised transfer policy from the first day of the next quarter.&#10;&#10;2. Officers with more than three years in the present posting shall be considered first for reassignment.&#10;&#10;3. Each office shall submit a compliance report to the regional directorate within thirty days."></textarea>
+        <div class="grid"><div><label for="examTitleIn">Document name</label><input id="examTitleIn" maxlength="80" placeholder="For example: Draft transfer policy, Tender 2026/14, Maths Class 10"></div><div><label for="centres">Number of recipients</label><input id="centres" type="number" min="2" max="50" value="3"></div></div>
+        <div class="row"><button id="genVersions" class="big-btn">Make one copy per recipient</button></div>
         <div id="versions" class="version-grid"></div></section>
-      <section class="card hidden" id="auditCard"><h2><span class="step">2</span> Check they are fair</h2><p id="auditVerdict"></p><ol id="auditRows" class="activity"></ol></section>
+      <section class="card hidden" id="auditCard"><h2><span class="step">2</span> Check every copy says the same thing</h2><p id="auditVerdict"></p><ol id="auditRows" class="activity"></ol></section>
       <section class="card hidden" id="investCard"><h2><span class="step">3</span> Find a leak</h2>
         <label for="leakText">Paste the leaked text here (even part of it, or retyped)</label><textarea id="leakText" rows="6"></textarea>
-        <div class="row"><button id="trace">Find which centre</button></div>
+        <div class="row"><button id="trace">Find which recipient</button></div>
         <div id="traceResult" class="result hidden" aria-live="polite"></div>
         <div id="anchorBox" class="hidden"><label for="anchorSeal">Save a permanent public record of this report, under one of your locked files</label><select id="anchorSeal"></select><button id="anchorReport" class="secondary">Save record</button><p id="anchorStatus" class="field-note"></p></div>
       </section>
@@ -138,14 +177,14 @@
 
         <h2><span class="step">2</span> When can it be read?</h2>
         <div class="mode-pick" role="radiogroup" aria-label="When">
-          <label class="mode"><input type="radio" name="msgWhen" value="soon" checked><span><b>In about 30 seconds</b><small>Solana needs a time in the future, so it opens about 30 seconds after you send it.</small></span></label>
+          <label class="mode"><input type="radio" name="msgWhen" value="soon" checked><span><b>In about 30 seconds</b><small>The blockchain needs a time in the future, so it opens about 30 seconds after you send it.</small></span></label>
           <label class="mode"><input type="radio" name="msgWhen" value="at"><span><b>At a time I choose</b><small>For birthdays, results or surprises.</small></span></label>
         </div>
         <div id="msgAtBox" class="hidden"><label for="msgAt">Date and time (my time)</label><input id="msgAt" type="datetime-local" step="1"></div>
 
         <h2><span class="step">3</span> Privacy</h2>
         <label class="check-row"><input type="checkbox" id="msgOnce" checked> View once: destroy it after it is opened the first time</label>
-        <label for="msgOnly">Only this wallet can read it (optional)</label><input id="msgOnly" placeholder="Solana wallet address" autocomplete="off" spellcheck="false">
+        <label for="msgOnly">Only this Solana wallet can read it (optional)</label><input id="msgOnly" placeholder="Solana wallet address" autocomplete="off" spellcheck="false">
         <p class="field-note" id="msgOnlyCheck"></p>
         <div class="capture-footer"><button id="msgBtn" type="submit" class="big-btn">Send secret message</button><span class="muted" id="msgStatus" role="status"></span></div>
       </form>
@@ -155,7 +194,7 @@
     </section>
 
     <section id="view-plans" class="workspace-view hidden" aria-labelledby="plansTitle">
-      <div class="page-title"><p class="eyebrow">Plans</p><h1 id="plansTitle" tabindex="-1">Free to start. Premium when you need more.</h1><p>Premium is paid in SOL (Solana devnet). Payment goes through the program, and anyone can check it on the public record.</p></div>
+      <div class="page-title"><p class="eyebrow">Plans</p><h1 id="plansTitle" tabindex="-1">Free to start. Premium when you need more.</h1><p>Premium is paid in SOL (Solana devnet). Payment goes to a smart contract, and anyone can check it on the public record.</p></div>
       <div class="plan-grid">
         <section class="panel plan"><h2>Free</h2><p class="price">0 SOL</p><ul class="tick" id="freeList"></ul></section>
         <section class="panel plan premium"><h2>Premium</h2><p class="price" id="planPrice">— SOL / month</p><ul class="tick" id="premiumList"></ul></section>
@@ -165,17 +204,29 @@
         <div class="row"><button id="planConnect" class="secondary">Connect my Solana wallet</button><span id="planWallet" class="muted"></span></div>
         <div class="grid"><div><label for="planMonths">Months</label><select id="planMonths"><option value="1">1 month</option><option value="3">3 months</option><option value="6">6 months</option><option value="12">12 months</option></select></div></div>
         <div class="row"><button id="planBuy" class="big-btn">Upgrade with SOL</button><button id="planProve" class="secondary">I already paid: activate Premium here</button></div>
-        <p class="field-note" id="planNote">Upgrading asks your wallet to send the payment through the Sealed program. Then confirm once with your wallet so this browser knows it is you.</p>
+        <p class="field-note" id="planNote">Upgrading asks your Solana wallet to send the payment to the Sealed program on Solana. Then confirm once with your wallet so this browser knows it is you.</p>
         <p id="planResult"></p>
+      </section>
+      <section class="card" id="payQrBox">
+        <h2>Or pay from your phone</h2>
+        <p class="muted" id="payQrNote">Scan with a Solana wallet app. Your wallet asks Sealed for the purchase, and you approve it there. Sealed never signs for you.</p>
+        <div class="row pay-options">
+          <label><input type="radio" name="payWith" value="sol" checked> Pay in SOL</label>
+          <label id="payUsdcLabel" class="hidden"><input type="radio" name="payWith" value="usdc"> Pay in USDC</label>
+        </div>
+        <div class="qr-wrap"><div class="qr-box" id="payQr"></div></div>
+        <p class="field-note mono" id="payUrlText"></p>
       </section>
     </section>
 
-    <footer class="app-footer"><span>Sealed</span><a href="/verify">Check a locked file</a><span>Solana devnet · not legal advice</span></footer>
+    <footer class="app-footer"><span>Sealed</span><a href="/verify">Check a locked file</a><span>Test network · not legal advice</span></footer>
   </main>
 </div>
 <script type="module" src="/app.js"></script>
 <script type="module" src="/exam-ui.js"></script>
 <script type="module" src="/message-ui.js"></script>
 <script type="module" src="/plans-ui.js"></script>
+<script type="module" src="/editor.js"></script>
+<script type="module" src="/helper.js"></script>
 </body>
 </html>

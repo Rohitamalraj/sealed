@@ -1,6 +1,6 @@
 // Secret messages: text plus an optional photo or file, encrypted together on this device,
-// locked on Solana until a time, optionally view-once and limited to one wallet.
-import { $, api, config, el, toast, istText, shareButtons, txUrl, short, ADDRESS_RE } from '/common.js';
+// locked on Solana until a time, optionally view-once and limited to one Solana wallet.
+import { $, api, config, el, toast, istText, shareButtons } from '/common.js';
 import { encryptFile, toB64url, randomBytes, qrSvg } from '/assets/sealed.js';
 import { newChatKey, chatCrypto, saveChat, listChats } from '/chat-store.js';
 
@@ -25,6 +25,7 @@ $('chatNewForm').onsubmit = async (e) => {
 };
 
 export const MESSAGE_TYPE = 'application/vnd.sealed.message+json';
+const ACCOUNT_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 const pad = (n) => String(n).padStart(2, '0');
 const local = (ms) => { const d = new Date(ms); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`; };
 
@@ -38,11 +39,11 @@ $('msgFile').onchange = () => {
   $('msgFileInfo').textContent = f ? `${f.name} (${(f.size / 1048576).toFixed(1)} MB)` : 'No photo or file added.';
 };
 $('msgOnly').oninput = async () => {
-  const id = $('msgOnly').value.trim();
+  const id = $('msgOnly').value.trim().toLowerCase();
   if (!id) return void ($('msgOnlyCheck').textContent = '');
-  if (!ADDRESS_RE.test(id)) return void ($('msgOnlyCheck').textContent = `✕ "${id}" does not look like a Solana wallet address`);
+  if (!ACCOUNT_RE.test(id)) return void ($('msgOnlyCheck').textContent = `✕ "${id}" does not look like a Solana address`);
   const r = await api(`/api/accounts/${encodeURIComponent(id)}`);
-  $('msgOnlyCheck').textContent = r.ok && r.body.exists ? `✓ ${short(id)} is a valid wallet` : `✕ ${short(id)} is not a wallet address`;
+  $('msgOnlyCheck').textContent = r.ok && r.body.exists ? `✓ ${id} found` : `✕ ${id} was not found`;
 };
 
 async function bundle(text, file) {
@@ -68,8 +69,8 @@ $('msgForm').onsubmit = async (e) => {
     const when = document.querySelector('input[name=msgWhen]:checked').value;
     const unlockAtMs = when === 'soon' ? Math.ceil((Date.now() + 30_000) / 1000) * 1000 : new Date($('msgAt').value).getTime();
     if (!Number.isFinite(unlockAtMs) || unlockAtMs < Date.now() + 25_000) throw new Error('Please choose a time at least 1 minute from now');
-    const only = $('msgOnly').value.trim();
-    if (only && !$('msgOnlyCheck').textContent.startsWith('✓')) throw new Error('Please check the wallet address');
+    const only = $('msgOnly').value.trim().toLowerCase();
+    if (only && !$('msgOnlyCheck').textContent.startsWith('✓')) throw new Error('Please check the Solana address');
     status('Scrambling your message on this device…');
     const { sealed, key, hash } = await encryptFile(await bundle(text, file), { name: 'secret-message.json', type: 'application/vnd.sealed.message+json' });
     const from = $('msgFrom').value.trim();
@@ -91,8 +92,8 @@ $('msgForm').onsubmit = async (e) => {
     try { localStorage.setItem('sealed-paper:mine', JSON.stringify([seal, ...JSON.parse(localStorage.getItem('sealed-paper:mine') || '[]')])); } catch { /* list is a convenience */ }
     $('msgForm').classList.add('hidden'); $('msgSent').classList.remove('hidden');
     $('msgSummary').replaceChildren(`It can be read from ${istText(unlockAtMs)}. `, meta.viewOnce ? 'It will be destroyed after it is opened once. ' : '',
-      only ? `Only ${short(only)} can read it. ` : 'Anyone with the link can read it. ',
-      el('a', { href: txUrl(cfg, r.body.createTx), target: '_blank', rel: 'noopener' }, 'See the public record →'));
+      only ? `Only ${only} can read it. ` : 'Anyone with the link can read it. ',
+      el('a', { href: `${cfg.explorer}/tx/${r.body.createTx}?cluster=devnet`, target: '_blank', rel: 'noopener' }, 'See the public record →'));
     $('msgShare').replaceChildren(shareButtons(seal, { qr: qrSvg }));
     status('');
   } catch (err) { status(''); toast('Could not send: ' + err.message, 7000); }

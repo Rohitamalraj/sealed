@@ -1,5 +1,5 @@
-import { $, config, el, toast, utcText, istText, short, plainLog, addressUrl } from '/common.js';
-import { sha256Hex, createClient } from '/assets/sealed.js';
+import { $, chainConfig, el, toast, utcText, istText, short, plainLog } from '/common.js';
+import { sha256Hex, readSeal, seeds } from '/assets/sealed.js';
 
 // Reads go straight from this browser to the Solana RPC endpoints the deployment publishes.
 const row = (k, v) => el('p', {}, el('span', { text: k }), el('b', { text: v }));
@@ -12,12 +12,14 @@ async function check() {
   if (!id) return toast('Please paste the link you were sent');
   $('check').disabled = true;
   try {
-    const cfg = await config();
-    const client = createClient({ rpcUrls: cfg.rpcUrls, programId: cfg.programId });
-    const [seal, clock] = await Promise.all([client.getSeal(id), client.clockMs()]);
+    const { program: contract, rpcUrls, explorer: EXPLORER, cluster } = await chainConfig();
+    const address = seeds.seal(contract, id).toBase58();
+    $('sealAddr').textContent = address;
+    $('sealLink').href = `${EXPLORER}/address/${address}?cluster=${cluster}`;
+    const seal = await readSeal(rpcUrls, contract, id);
     if (!seal) { $('verdict').className = 'verdict bad'; $('verdict').textContent = 'We could not find this file in the public record. Check the link.'; return; }
-    const log = seal.log;
-    const unlocked = clock >= Number(seal.unlock_at_ms) && (seal.mode === 'single' || seal.released.length >= seal.threshold_k);
+    const unlocked = Date.now() >= seal.unlock_at_ms && (seal.mode === 'single' || seal.released.length >= seal.threshold_k);
+    const log = seal.recent; // the latest 16 entries live on the account; older ones are in its transaction history
     let fileLine = 'Not checked (no copy chosen)', bad = false;
     if (doc) {
       if (doc.sealId !== id) throw new Error('This downloaded copy belongs to a different file');
@@ -31,15 +33,23 @@ async function check() {
     $('fields').replaceChildren(row('Opens on', istText(Number(seal.unlock_at_ms))), row('Locked on', istText(Number(seal.created_at_ms))),
       row('Who must agree', seal.mode === 'split' ? `${seal.threshold_k} of ${seal.total_n} trusted people` : 'Nobody, it opens on time'),
       row('People who said yes', seal.mode === 'split' ? `${seal.released.length} of ${seal.threshold_k} needed` : '—'), row('Can it be opened now?', unlocked ? 'Yes' : 'No'),
-      row('Downloaded copy unchanged?', fileLine), row('Attempts recorded', String(seal.log_count + seal.dropped_logs)));
-    $('fields').append(el('details', { class: 'tech' }, el('summary', { text: 'Technical details' }), row('Program', cfg.programId), row('File ID', id), row('File fingerprint (SHA-256)', short(seal.file_hash, 12))));
+      row('Downloaded copy unchanged?', fileLine), row('Attempts recorded', String(seal.log_count)));
+    $('fields').append(el('details', { class: 'tech' }, el('summary', { text: 'Technical details' }), row('Program', contract), row('File ID', id), row('File fingerprint (SHA-256)', short(seal.file_hash, 12))));
     $('log').replaceChildren(...log.slice().reverse().map((e) => el('li', {}, el('time', { text: `${istText(Number(e.at_ms))} · ${utcText(Number(e.at_ms))}` }),
       el('p', {}, el('span', { class: 'accent', text: plainLog(e.kind) })))));
     $('record').classList.remove('hidden'); $('logBox').classList.remove('hidden');
-    $('fields').append(el('p', {}, el('a', { href: addressUrl(cfg, client.sealAddress(id).toBase58()), target: '_blank', rel: 'noopener' }, 'See it on the public explorer →')));
+    $('fields').append(el('p', {}, el('a', { href: `${EXPLORER}/address/${contract}?cluster=${cluster}`, target: '_blank', rel: 'noopener' }, 'See it on the public explorer →')));
   } catch (e) { toast('Could not check: ' + e.message, 6000); }
   finally { $('check').disabled = false; }
 }
+// Show where this page reads from before any check runs.
+(async () => {
+  const c = await chainConfig();
+  $('programId').textContent = c.program || 'not configured';
+  $('programLink').href = `${c.explorer}/address/${c.program}?cluster=${c.cluster}`;
+  $('rpcUrl').textContent = c.rpcUrls[0];
+})();
+
 $('check').onclick = check;
 const q = new URLSearchParams(location.search).get('id');
 if (q) { $('sealId').value = q; check(); }

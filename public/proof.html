@@ -4,25 +4,34 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f6f5f3">
   <meta name="description" content="Every real Solana transaction made by Sealed, with links to the public explorer.">
-  <title>Proof on Solana · Sealed</title>
+  <title>Proof on the blockchain · Sealed</title>
   <link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="/style.css">
 </head>
 <body class="landing">
-<header class="land-top"><a class="brand" href="/"><img class="brand-logo" src="/logo.svg" alt="" width="34" height="34"><span class="brand-mark">Sealed</span><span class="brand-sub">proof on Solana</span></a><nav class="land-nav"><a href="/app">Lock a file</a><a href="/verify">Check a file</a></nav></header>
+<header class="land-top"><a class="brand" href="/"><img class="brand-logo" src="/logo.svg" alt="" width="34" height="34"><span class="brand-mark">Sealed</span><span class="brand-sub">proof on the blockchain</span></a><nav class="land-nav"><a href="/app">Lock a file</a><a href="/verify">Check a file</a><a href="/explorer">Explorer</a></nav></header>
 <main class="open-main proof-main">
-  <div class="page-title"><p class="eyebrow">Proof</p><h1>Every action here is a real Solana transaction.</h1><p>Click any link to open it on the public Solana Explorer. Nothing on this page comes from us alone: each line points to a transaction anyone can check.</p></div>
+  <div class="page-title"><p class="eyebrow">Proof</p><h1>Every action here is a real blockchain transaction.</h1><p>Click any link to open it on the public Solana explorer. Nothing on this page comes from us alone: each line points to a transaction anyone can check.</p></div>
   <section class="stat-row" aria-label="Live numbers">
-    <div class="panel stat"><span class="stat-label">Files locked (read live from the program)</span><strong id="pSeals">—</strong></div>
+    <div class="panel stat"><span class="stat-label">Files locked (read live from the contract)</span><strong id="pSeals">—</strong></div>
     <div class="panel stat"><span class="stat-label">Transactions listed below</span><strong id="pCount">—</strong></div>
     <div class="panel stat"><span class="stat-label">Early attempts blocked</span><strong id="pBlocked">—</strong></div>
     <div class="panel stat"><span class="stat-label">Network</span><strong>Solana devnet</strong></div>
   </section>
   <section class="panel"><h2 class="panel-title">The program that enforces the rules</h2><div class="deploy-links" id="deploy"></div></section>
+  <section class="panel"><h2 class="panel-title">Check it yourself, without this page</h2>
+    <p class="muted">Sealed is a native Rust Solana program, not an Anchor one, so it publishes no Anchor IDL. Instead, here is its full instruction set and the exact bytes each one carries. Copy any signature from the table below into this command and read the program's own logs:</p>
+    <pre class="text-view" id="verifyCmd">solana confirm -v &lt;signature&gt; --url devnet</pre>
+    <div class="row"><button type="button" id="copyCmd" class="secondary">Copy command</button></div>
+    <p class="muted">Every call the program handled logs one <code>SEALED_EVENT:</code> JSON line with the result, and returns the same status in its return data. A refused attempt is logged, not reverted, so it stays on the chain for good.</p>
+    <div class="table-wrap"><table class="proof-table"><thead><tr><th>#</th><th>Instruction</th><th>Data after the first byte</th><th>What it does</th></tr></thead><tbody id="ixRows"></tbody></table></div>
+    <p class="field-note">First byte of the instruction data is the number in the first column. Accounts and PDA seeds are listed in the README.</p>
+  </section>
   <section class="panel"><h2 class="panel-title">Most recent transactions</h2>
     <div class="table-wrap"><table class="proof-table"><thead><tr><th>When</th><th>What happened</th><th>File</th><th>Transaction</th></tr></thead><tbody id="rows"><tr><td colspan="4" class="muted">Loading…</td></tr></tbody></table></div>
   </section>
 </main>
 <footer class="app-footer land-foot"><span>Sealed</span><a href="/">Home</a><span>Solana devnet</span></footer>
 <script type="module" src="/proof.js"></script>
+<script type="module" src="/helper.js"></script>
 </body>
 </html>

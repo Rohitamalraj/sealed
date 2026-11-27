@@ -83,9 +83,8 @@ export function openCloudStore(kv, { fetcher = fetch } = {}) {
     async updateMeta(id, fn) { const m = await kv.get(`seal:${checkId(id)}`); if (!m) return null; const next = fn(m) || m; await kv.set(`seal:${id}`, next); return next; },
     async appendAlert(id, alert) { await kv.rpush(`alerts:${checkId(id)}`, alert); },
     async readAlerts(id) { return kv.lrange(`alerts:${checkId(id)}`); },
-    // Keyed per chain, so records left by an earlier deployment are never listed.
-    async recordActivity(entry) { await kv.rpush('solana:activity', entry); },
-    async readActivity(limit = 100) { return (await kv.lrange('solana:activity')).slice(-limit).reverse(); },
+    async recordActivity(entry) { await kv.rpush('activity', entry); },
+    async readActivity(limit = 100) { return (await kv.lrange('activity')).slice(-limit).reverse(); },
     async updateAlert(id, alertId, patch) {
       const list = await kv.lrange(`alerts:${checkId(id)}`);
       const i = list.findIndex((a) => a.id === alertId);

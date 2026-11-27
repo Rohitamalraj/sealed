@@ -20,7 +20,7 @@
   <div class="panel open-actions">
     <p id="howTo">You hold one piece of the key to this file. One piece alone cannot open it. When the countdown reaches zero, tap <b>Say yes</b> to help open the file.</p>
     <p class="notice" role="note">Every tap is recorded in public, even early ones. Tapping too early tells the owner.</p>
-    <div id="walletBox" class="wallet-box hidden"><p>This key piece belongs to <b id="ownAccount"></b>. Connect that wallet in Phantom or Solflare first.</p><div class="row"><button id="connectBtn" class="secondary">Connect my wallet</button><span id="walletState" class="muted"></span></div></div>
+    <div id="walletBox" class="wallet-box hidden"><p>This key piece belongs to <b id="ownAccount"></b>. Connect that account in your Solana wallet (Phantom, Solflare or Backpack) first.</p><div class="row"><button id="connectBtn" class="secondary">Connect my wallet</button><span id="walletState" class="muted"></span></div></div>
     <div class="row"><button id="releaseBtn" class="big-btn" disabled>Loading…</button><a class="btn ghost" id="openLink" href="#">See the file page</a></div>
     <p id="status" class="muted" role="status"></p>
     <p class="field-note" id="account"></p>
@@ -29,5 +29,6 @@
 </main>
 <footer class="app-footer land-foot"><span>Sealed</span><span>Keep this link private. It is your key piece.</span></footer>
 <script type="module" src="/holder.js"></script>
+<script type="module" src="/helper.js"></script>
 </body>
 </html>

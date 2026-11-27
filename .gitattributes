@@ -1,2 +1,0 @@
-# Shell scripts must keep Unix line endings to run in WSL and Linux.
-*.sh text eol=lf

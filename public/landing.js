@@ -1,4 +1,4 @@
-import { $, api, config, el, txUrl, addressUrl } from '/common.js';
+import { $, api, config, el } from '/common.js';
 import { startHeroAnimation } from '/hero-anim.js';
 import { startChatAnimation } from '/chat-anim.js';
 import { startStory } from '/story.js';
@@ -58,7 +58,7 @@ function countTo(node, value) {
   requestAnimationFrame(step);
 }
 
-// Live values from the public record (program count) and the activity log (each entry has a Solana transaction).
+// Live values from the public record (contract count) and the activity log (each entry has a Solana transaction).
 const lines = [];
 const log = (t) => { lines.push('> ' + t); while (lines.length > 5) lines.shift(); $('feed').textContent = lines.join('\n'); };
 const KIND = { create: 'File locked', fund: 'Trusted person set up', 'open:open': 'Opened on time', 'open:early': 'Early open refused', 'alert:early_open': 'Early attempt alert', 'alert:not_allowed': 'Unallowed account refused', 'alert:cancelled': 'File cancelled', 'alert:viewed_once': 'View-once message opened', 'release:released': 'Trusted person released a part' };
@@ -66,7 +66,7 @@ let last;
 async function tick() {
   try {
     const cfg = await config();
-    $('sContract').textContent = cfg.programId || 'not configured';
+    $('sContract').textContent = cfg.contract || 'not configured';
     const t0 = performance.now();
     const r = await api('/api/chain');
     const ms = Math.round(performance.now() - t0);
@@ -92,9 +92,9 @@ async function tick() {
 tick(); setInterval(() => !document.hidden && tick(), 10000);
 
 // Deployment links come only from the committed deployment record.
-const cfg = await config();
+const { explorer: EXPLORER } = await config();
 fetch('/docs-deployment.json').then((r) => (r.ok ? r.json() : null)).catch(() => null).then((d) => {
   if (!d) return;
-  const items = [['The program', addressUrl(cfg, d.programId), d.programId], ['Set up in', txUrl(cfg, d.initializeTx), d.initializeTx.slice(0, 10) + '…'], ['Service wallet', addressUrl(cfg, d.operator), d.operator]];
+  const items = [['The program', `${EXPLORER}/address/${d.contract}?cluster=devnet`, d.contract], ['Put online (deploy transaction)', `${EXPLORER}/tx/${d.deployTx}?cluster=devnet`, d.deployTx.slice(0, 10) + '…'], ['Service account', `${EXPLORER}/address/${d.operator}?cluster=devnet`, d.operator]];
   $('deployLinks').replaceChildren(...items.map(([k, href, v]) => el('a', { href, target: '_blank', rel: 'noopener' }, el('span', { class: 'stat-label', text: k }), el('code', { text: v }))));
 });

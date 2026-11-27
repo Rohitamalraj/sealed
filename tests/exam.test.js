@@ -53,11 +53,22 @@ D) Chennai`;
 test('parses questions, options and the marked answer', () => {
   const q = parseExam(PAPER);
   assert.equal(q.length, 8); assert.equal(q[1].options[q[1].correct], '29'); assert.equal(q[0].stem, 'A train travels 120 km in 2 hours. What is its average speed?');
-  assert.throws(() => parseExam('Q: x\nA) a\nB) b'), /mark the correct option/);
-  assert.throws(() => parseExam('Q: x\nA) a *'), /at least two options/);
+  assert.throws(() => parseExam('Q: x\nA) a *'), /two or more/);
+  assert.throws(() => parseExam('Q: x\nA) a *\nB) b *'), /only one preferred option/);
+  // Options with nothing marked are fine: a tender's alternative clauses have no "correct" one.
+  assert.equal(parseExam('Q: x\nA) a\nB) b')[0].correct, -1);
+  // A document of plain numbered clauses, with no options at all.
+  const clauses = parseExam('1. All offices shall apply the revised policy.\n\n2. Reports are due within thirty days.');
+  assert.equal(clauses.length, 2);
+  assert.deepEqual(clauses[0].options, []);
+  assert.equal(clauses[0].stem, 'All offices shall apply the revised policy.');
+  // A clause that wraps onto a second line stays one item.
+  assert.equal(parseExam('1. The directorate shall decide\n   within fifteen working days.')[0].stem, 'The directorate shall decide within fifteen working days.');
+  // Dash and bullet lists are accepted, not just "Q:" and numbers.
+  assert.equal(parseExam('- First requirement.\n\n• Second requirement.').length, 2);
 });
 
-test('setter gives every centre a distinct version; auditor finds them equivalent', () => {
+test('setter gives every recipient a distinct copy; auditor finds them equivalent', () => {
   const q = parseExam(PAPER), v = setVersions(q, 10, 'exam-1');
   assert.equal(v.length, 10);
   assert.equal(new Set(v.map((x) => renderVersion(x))).size, 10, 'all versions differ');
@@ -68,11 +79,11 @@ test('setter gives every centre a distinct version; auditor finds them equivalen
   assert.equal(audit(q, broken).ok, false, 'auditor catches a changed answer');
 });
 
-test('investigator traces a retyped, partial leak to its centre', () => {
+test('investigator traces a retyped, partial leak to its recipient', () => {
   const q = parseExam(PAPER), v = setVersions(q, 5, 'exam-2');
   const leaked = renderVersion(v[2]).toUpperCase().replace(/\)/g, '.').split('\n').slice(0, 26).join(' ');
   const r = investigate(leaked, q, v);
-  assert.equal(r.centre, 3); assert.ok(r.confidence >= 60, r.verdict); assert.match(r.verdict, /^Centre 3, \d+% confidence$/);
+  assert.equal(r.centre, 3); assert.ok(r.confidence >= 60, r.verdict); assert.match(r.verdict, /^Copy 3, \d+% confidence$/);
   assert.throws(() => investigate('too short', q, v), /more of the leaked text/);
 });
 
@@ -87,4 +98,16 @@ test('accuracy over 20 leaked copies: at least 18 traced correctly', () => {
     if (investigate(retyped, q, v).centre === c + 1) correct++;
   }
   assert.ok(correct >= 18, `${correct} of 20 traced`);
+});
+
+test('a plain-clause document (no options anywhere) has an empty answer key', () => {
+  const ORDER = `1. All field offices shall apply the revised policy from the first day of the next quarter.
+
+2. Officers with more than three years in the present posting shall be considered first.
+
+3. Each office shall submit a compliance report within thirty days.`;
+  const questions = parseExam(ORDER);
+  assert.ok(questions.every((q) => q.options.length === 0), 'a clause has no options');
+  const versions = setVersions(questions, 3, 'Transfer policy');
+  for (const v of versions) assert.equal(answerKey(v), '', 'no options means no answer key');
 });

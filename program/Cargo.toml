@@ -1,0 +1,19 @@
+[package]
+name = "sealed-solana"
+version = "1.0.0"
+edition = "2021"
+license = "MIT"
+description = "Sealed: time-locked and K-of-N sealed files with a public access log, as a Solana program"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[features]
+no-entrypoint = []
+
+[dependencies]
+solana-program = "2.2"
+borsh = { version = "1.5", features = ["derive"] }
+
+[lints.rust]
+unexpected_cfgs = { level = "allow" }

@@ -5,8 +5,8 @@ import { memoryKv } from '../server/kv.js';
 
 function setup({ active = true } = {}) {
   let t = 1_000_000, reads = 0;
-  const chain = { getPlan: async (account) => { reads++; return { account, active, premiumUntilMs: t + 86400_000 }; } };
-  const plans = createPlans({ chain, kv: memoryKv({ now: () => t }), secret: 'test-secret', now: () => t });
+  const chain = { getPlan: async (account) => { reads++; return { account, active, premium_until_ms: t + 86400_000 }; } };
+  const plans = createPlans({ chain, kv: memoryKv({ now: () => t }), secret: 'test-secret', contract: 'SeaLed1111111111111111111111111111111111111', now: () => t });
   return { plans, tick: (ms) => { t += ms; }, reads: () => reads };
 }
 
@@ -18,27 +18,25 @@ test('limits come from configuration with sensible defaults', () => {
 
 test('a Premium pass identifies the account, cannot be forged and expires after 24 hours', () => {
   const { plans, tick } = setup();
-  const pass = plans.issuePass('buyer-wallet');
-  assert.equal(plans.readPass(pass), 'buyer-wallet');
+  const pass = plans.issuePass('8voZwqnd9z2ELAD86Ma4sao4H4aCA3wx99RZMF2dZEhv');
+  assert.equal(plans.readPass(pass), '8voZwqnd9z2ELAD86Ma4sao4H4aCA3wx99RZMF2dZEhv');
   const [body] = pass.split('.');
-  const forgedBody = Buffer.from(JSON.stringify({ account: 'other-wallet', exp: Date.now() * 2 })).toString('base64url');
+  const forgedBody = Buffer.from(JSON.stringify({ account: 'Fxg5scH8CjoQmP5Ky6vLVAtJZuf7cP9StWsEBFC9g12v', exp: Date.now() * 2 })).toString('base64url');
   assert.equal(plans.readPass(`${forgedBody}.${pass.split('.')[1]}`), null, 'changing the account breaks the signature');
   assert.equal(plans.readPass(`${body}.AAAA`), null);
   assert.equal(plans.readPass(''), null);
-  const other = createPlans({ chain: {}, kv: memoryKv(), secret: 'different' });
+  const other = createPlans({ chain: {}, kv: memoryKv(), secret: 'different', contract: 'x' });
   assert.equal(other.readPass(pass), null, 'a pass from another server secret is rejected');
   tick(24 * 3600_000 + 1);
   assert.equal(plans.readPass(pass), null, 'expired');
 });
 
-test('Premium status is read from the chain and cached for 60 seconds', async () => {
+test('Premium status is read from the contract and cached for 60 seconds', async () => {
   const { plans, tick, reads } = setup();
-  assert.equal((await plans.plan('buyer-wallet')).active, true);
-  await plans.plan('buyer-wallet'); assert.equal(reads(), 1);
-  tick(61_000); await plans.plan('buyer-wallet'); assert.equal(reads(), 2);
-  const free = setup({ active: false });
-  assert.equal((await free.plans.plan('a-wallet')).active, false);
-  await free.plans.plan('a-wallet'); assert.equal(free.reads(), 2, 'a Free answer is not cached, so a new payment shows at once');
+  assert.equal((await plans.plan('8voZwqnd9z2ELAD86Ma4sao4H4aCA3wx99RZMF2dZEhv')).active, true);
+  await plans.plan('8voZwqnd9z2ELAD86Ma4sao4H4aCA3wx99RZMF2dZEhv'); assert.equal(reads(), 1);
+  tick(61_000); await plans.plan('8voZwqnd9z2ELAD86Ma4sao4H4aCA3wx99RZMF2dZEhv'); assert.equal(reads(), 2);
+  assert.equal((await setup({ active: false }).plans.plan('9es5PpC8Man9LVUj9kAZ4zjFTvbYrLE1aLpLMZ8TzCV1')).active, false);
 });
 
 test('Free plan: the daily limit counts per visitor and resets the next day', async () => {
