@@ -10,3 +10,6 @@ public/assets/
 .vercel-static/
 IMPLEMENTATION-PLAN.md
 validation-data/
+.keys/
+program/target/
+.env*.local
