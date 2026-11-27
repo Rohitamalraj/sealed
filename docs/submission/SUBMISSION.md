@@ -26,7 +26,7 @@ Write a document from a template for your job, lock it in one click, and check t
 
 A real early open being refused: https://explorer.solana.com/tx/kWszwQ3cVnHdC6atuQCv3oB2yTkHwahGW5S5twxNnkM7DPEwMbCo9Vz54jNzzT4B9a4JjN4YX68mLhCybxBFCfp?cluster=devnet
 
-Limits: devnet only. Sealed was first built for a NEAR hackathon and moved to Solana before this event; the README says what was built when. Written with help from an AI coding assistant.
+Limits: devnet only. Sealed was ported to Solana from an earlier version on another blockchain, before this event; the README says what was built when. Written with help from an AI coding assistant.
 
 ## Demo video plan (2 minutes 45 seconds)
 

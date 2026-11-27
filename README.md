@@ -275,7 +275,7 @@ Dev3pack Global Hackathon, 27–29 November 2026.
 
 | When | What |
 |---|---|
-| **Before: 12–15 November** | An earlier NEAR version of the idea, for a NEAR hackathon (it began from an older prototype of ours, visible at the start of the git history). |
+| **Before: 12–15 November** | An earlier version of our idea, on another blockchain. |
 | **Before: 25–26 November** | The Solana version: native Rust program, deployed to devnet, with the server, browser client, wallet sign-in, payments and tests ported. Then the situation playbooks, the document editor with templates, the chat helper with AI writing, and leak tracing for any numbered document. |
 | **During: 27–29 November** | A reading order for reviewers, a fuller file map and clearer code comments. |
 
@@ -283,4 +283,4 @@ The git history carries the real dates.
 
 ## Licence and history
 
-Released under the [MIT License](LICENSE). Sealed was first built for a NEAR hackathon (November 2026). This repository is the Solana version: the on-chain part was rewritten as a native Rust Solana program, and the server, browser client, wallet sign-in, payments and tests were ported to Solana. Most of the code was written with an AI coding assistant (Claude Code) under the author's direction.
+Released under the [MIT License](LICENSE). Sealed was ported to Solana from an earlier version of ours on another blockchain: the on-chain part was rewritten as a native Rust Solana program, and the server, browser client, wallet sign-in, payments and tests were moved to Solana. Most of the code was written with an AI coding assistant (Claude Code) under the author's direction.
