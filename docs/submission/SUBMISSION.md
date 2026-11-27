@@ -8,7 +8,7 @@
 | **Contract address (devnet)** | `GiERaEA1caXKPVfqJAh8XEHd4zQE12UhDvqiZfSQiwoZ` |
 | **Hub** | Your build station, or online |
 | **Live link** | https://sealed-solana.vercel.app |
-| **Repo** | _add the public repository address_ |
+| **Repo** | https://github.com/Rohitamalraj/sealed |
 | **Demo video** | _add the link (under 3 minutes)_ |
 | **Images** | The three PNG files in this folder |
 

@@ -17,3 +17,9 @@ body:has(.helper-fab) { padding-bottom: 74px; }
 .helper-in { flex: 1; min-width: 0; padding: 9px 10px; border: 1px solid #cfccc7; border-radius: 6px; font: inherit; margin: 0; }
 .helper-form button { padding: 0 14px; border: 0; border-radius: 6px; background: #111; color: #fff; font: inherit; cursor: pointer; }
 @media (prefers-color-scheme: dark) { .helper-panel { background: #1b1b1b; color: #eee; border-color: #333; } .helper-log { background: #121212; } .helper-msg p { background: #222; border-color: #333; } .helper-form { background: #1b1b1b; border-color: #333; } .helper-in { background: #111; color: #eee; border-color: #444; } .helper-acts button { background: #1b1b1b; color: #ff9a5c; } }
+
+@media (max-width: 760px) {
+  .helper-fab { right: 12px; bottom: 12px; height: 42px; padding: 0 14px; font-size: 13px; }
+  body:has(.workspace-nav) .helper-fab { bottom: 84px; }
+  body:has(.workspace-nav) .helper-panel { bottom: 134px; max-height: calc(100dvh - 150px); }
+}

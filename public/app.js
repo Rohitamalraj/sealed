@@ -30,9 +30,9 @@ async function chainTick() {
     const r = await api('/api/chain');
     if (!r.ok) throw new Error(r.body.error);
     $('sideSeals').textContent = r.body.config.seal_count; $('lastSync').textContent = utcText(Date.parse(r.body.at));
-    $('chainState').textContent = 'BLOCKCHAIN: CONNECTED'; $('chainDot').className = 'dot ok';
+    $('chainState').textContent = 'SOLANA DEVNET: CONNECTED'; $('chainDot').className = 'dot ok';
     $('net').textContent = 'Online'; $('net').className = 'badge ok';
-  } catch { $('chainState').textContent = 'BLOCKCHAIN: SLOW'; $('chainDot').className = 'dot warn'; $('net').textContent = 'Slow connection'; $('net').className = 'badge warn'; }
+  } catch { $('chainState').textContent = 'SOLANA DEVNET: SLOW'; $('chainDot').className = 'dot warn'; $('net').textContent = 'Slow connection'; $('net').className = 'badge warn'; }
 }
 chainTick(); setInterval(() => !document.hidden && chainTick(), 10000);
 
@@ -351,6 +351,11 @@ function alertItem(a) {
 setInterval(() => {
   for (const card of document.querySelectorAll('.seal-card')) {
     const seal = mine().find((s) => s.sealId === card.dataset.id); if (!seal) continue;
+    if (card.classList.contains('cancelled')) {
+      card.querySelector('[data-count]').textContent = 'CANCELLED · cannot be opened';
+      const bc = card.querySelector('[data-badge]'); bc.textContent = 'Cancelled'; bc.className = 'badge bad';
+      continue;
+    }
     // A merge lock has no deadline, so a countdown would invent one.
     if (seal.unlock === 'merge') {
       card.querySelector('[data-count]').textContent = `WAITING FOR PARTS · NEEDS ${seal.k} OF ${seal.n}`;

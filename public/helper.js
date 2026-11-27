@@ -13,7 +13,12 @@ const ctx = () => ({ ai, page: inApp() ? 'app' : view(), view: view(), editor: i
 
 const fab = h('button', { class: 'helper-fab', type: 'button', 'aria-label': 'Chat help: open the Sealed helper', 'aria-expanded': 'false', text: '💬 Chat help' });
 const note = h('span', { text: 'Runs on this page · no AI service' });
-fetch('/api/config').then((r) => r.json()).then((c) => { ai = c.ai === true; if (ai) note.textContent = 'AI writing on · requests go to Groq'; }).catch(() => {});
+// The server is asked whether AI writing is on only after the helper is used, and never on the
+// pages that promise to read Solana alone.
+const CHAIN_ONLY = ['/explorer', '/verify'].includes(location.pathname);
+let aiAsked;
+const askAi = () => (aiAsked ||= CHAIN_ONLY ? Promise.resolve() : fetch('/api/config').then((r) => r.json())
+  .then((c) => { ai = c.ai === true; if (ai) note.textContent = 'AI writing on · requests go to Groq'; }).catch(() => {}));
 const log = h('div', { class: 'helper-log', role: 'log', 'aria-live': 'polite' });
 const input = h('input', { class: 'helper-in', placeholder: 'Ask, write, or edit…', 'aria-label': 'Message the helper', maxlength: '4000' });
 const form = h('form', { class: 'helper-form' }, input, h('button', { type: 'submit', text: 'Send' }));
@@ -101,8 +106,9 @@ async function write(text) {
   finally { busy = false; }
 }
 
-function send(text) {
+async function send(text) {
   if (busy) return;
+  await askAi();
   say('me', text);
   const r = reply(text, ctx());
   if (r.ai) return void write(text);
@@ -115,6 +121,7 @@ function toggle(open = panel.classList.contains('hidden')) {
   panel.classList.toggle('hidden', !open);
   fab.setAttribute('aria-expanded', String(open));
   if (open) {
+    void askAi();
     if (!log.childElementCount) { const g = greeting(ctx()); say('bot', g.text, g.actions); }
     input.focus();
   }

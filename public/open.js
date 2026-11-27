@@ -29,7 +29,7 @@ async function load() {
     $('title').textContent = seal.label; $('count').textContent = 'OPENED';
     $('result').className = 'result tampered';
     $('result').replaceChildren(el('h2', { text: 'Already opened' }), el('p', { text: 'This was a view-once message. It was opened once and its key was destroyed, so nobody can open it again.' }));
-    $('openBtn').disabled = true; seal.cancelled = true; return;
+    $('openBtn').textContent = 'Already opened'; $('openBtn').disabled = true; $('state').textContent = 'Opened'; $('state').className = 'badge bad'; seal.cancelled = true; return;
   }
   if (seal.kind === 'message') {
     if (seal.viewOnce) $('statusLine').textContent = 'You can open this only once. Read it carefully: after that it is destroyed.';
@@ -39,6 +39,7 @@ async function load() {
     $('result').className = 'result tampered';
     $('result').replaceChildren(el('h2', { text: 'Cancelled by the owner' }), el('p', { text: 'This file can no longer be opened. Its key was destroyed. Ask the sender for the new link.' }));
     for (const id of ['openBtn', 'releaseBtn']) if ($(id)) $(id).disabled = true;
+    $('openBtn').textContent = 'Cancelled'; $('state').textContent = 'Cancelled'; $('state').className = 'badge bad';
     return;
   }
   $('openBtn').textContent = seal.kind === 'message' ? 'Open message' : 'Open file'; $('openBtn').disabled = false;

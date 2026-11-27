@@ -473,6 +473,11 @@ export async function handler(req, res) {
       if (!file.startsWith(base + path.sep) || !fs.existsSync(file)) return send(res, 404, { error: 'not found' });
       return send(res, 200, fs.readFileSync(file), TYPES[path.extname(file)] || 'text/plain');
     }
+    // Browsers get a readable page for a wrong address; everything else keeps the JSON answer.
+    const asset = path.join(root, 'public', path.posix.normalize('/' + p));
+    if (req.method === 'GET' && !p.startsWith('/api/') && String(req.headers.accept || '').includes('text/html') && !fs.existsSync(asset)) {
+      return send(res, 404, fs.readFileSync(path.join(root, 'public', '404.html')), TYPES['.html']);
+    }
     return serveStatic(res, p);
   } catch (e) {
     if (/custom program error: 0x8|DailyLimitReached|Free daily lock limit/i.test(`${e.name} ${e.message}`)) return send(res, 402, { error: `The Free plan allows ${LIMITS.free.dailyLocks} locked files per day, and the program refused this one. Upgrade to Premium for unlimited files, or come back tomorrow.` });

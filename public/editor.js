@@ -140,8 +140,10 @@ $('edLock').onclick = () => {
   dispatchEvent(new CustomEvent('sealed:lock-document', { detail: { file, playbook: template(tplId)?.playbook } }));
 };
 $('edTrace').onclick = () => {
-  const blocks = [...ed.querySelectorAll('li, p')].map((n) => n.innerText.trim()).filter((t) => t.length > 15);
-  if (blocks.length < 2) return toast('Traceable copies need at least two paragraphs or list items.');
+  // Paragraphs and list items first; typed text (plain lines) and form-like documents use every line.
+  let blocks = [...ed.querySelectorAll('li, p')].map((n) => n.innerText.trim()).filter((t) => t.length > 15);
+  if (blocks.length < 2) blocks = ed.innerText.split(/\n+/).map((t) => t.replace(/\s+/g, ' ').trim()).filter((t) => t.length > 8);
+  if (blocks.length < 2) return toast('Traceable copies need at least two lines of text.');
   $('examText').value = blocks.map((t, i) => `${i + 1}. ${t}`).join('\n\n');
   $('examTitleIn').value = $('docName').value.slice(0, 80);
   location.hash = 'exam';

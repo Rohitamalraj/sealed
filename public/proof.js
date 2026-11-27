@@ -17,7 +17,7 @@ async function load() {
   $('pBlocked').textContent = activity.filter((e) => /early|not_holder|not_allowed/.test(e.kind)).length;
   const link = (path, text) => el('a', { href: `${explorer}/${path}${q}`, target: '_blank', rel: 'noopener' }, text);
   if (deployment) {
-    const items = [['Program (smart contract)', `address/${deployment.contract}`, deployment.contract], ['Put online (deploy transaction)', `tx/${deployment.deployTx}`, deployment.deployTx],
+    const items = [['Solana program', `address/${deployment.contract}`, deployment.contract], ['Put online (deploy transaction)', `tx/${deployment.deployTx}`, deployment.deployTx],
       ...(deployment.upgrades || []).map((u) => ['Updated (upgrade transaction)', `tx/${u.tx}`, u.tx]), ['Service account', `address/${deployment.operator}`, deployment.operator]];
     $('deploy').replaceChildren(...items.map(([k, p, v]) => el('a', { href: `${explorer}/${p}${q}`, target: '_blank', rel: 'noopener' }, el('span', { class: 'stat-label', text: k }), el('code', { text: v }))));
   }

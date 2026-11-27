@@ -22,7 +22,7 @@
     </nav>
     <div class="sidebar-foot status-box"><p class="status-title"><span class="dot" id="chainDot"></span> <span id="chainState">CHECKING…</span></p><p>Files locked so far: <span id="sideSeals">—</span></p>
       <details class="tech"><summary>Technical details</summary><p>Contract: <span id="sideContract">—</span></p><p>Service account: <span id="sideOps">—</span></p></details>
-      <a href="/verify">Check a locked file →</a><br><a href="/proof">Proof on the blockchain →</a></div>
+      <a href="/verify">Check a locked file →</a><br><a href="/proof">Proof on Solana →</a></div>
   </aside>
   <main id="workspace" tabindex="-1">
     <header class="workspace-header"><span class="crumb">SEALED / <b id="crumb">HOME</b></span><span class="header-right"><span class="last-sync">Updated: <span id="lastSync">—</span></span><span id="net" class="badge" role="status">Connecting…</span></span></header>
@@ -177,7 +177,7 @@
 
         <h2><span class="step">2</span> When can it be read?</h2>
         <div class="mode-pick" role="radiogroup" aria-label="When">
-          <label class="mode"><input type="radio" name="msgWhen" value="soon" checked><span><b>In about 30 seconds</b><small>The blockchain needs a time in the future, so it opens about 30 seconds after you send it.</small></span></label>
+          <label class="mode"><input type="radio" name="msgWhen" value="soon" checked><span><b>In about 30 seconds</b><small>The Solana program needs a time in the future, so it opens about 30 seconds after you send it.</small></span></label>
           <label class="mode"><input type="radio" name="msgWhen" value="at"><span><b>At a time I choose</b><small>For birthdays, results or surprises.</small></span></label>
         </div>
         <div id="msgAtBox" class="hidden"><label for="msgAt">Date and time (my time)</label><input id="msgAt" type="datetime-local" step="1"></div>
@@ -194,7 +194,7 @@
     </section>
 
     <section id="view-plans" class="workspace-view hidden" aria-labelledby="plansTitle">
-      <div class="page-title"><p class="eyebrow">Plans</p><h1 id="plansTitle" tabindex="-1">Free to start. Premium when you need more.</h1><p>Premium is paid in SOL (Solana devnet). Payment goes to a smart contract, and anyone can check it on the public record.</p></div>
+      <div class="page-title"><p class="eyebrow">Plans</p><h1 id="plansTitle" tabindex="-1">Free to start. Premium when you need more.</h1><p>Premium is paid in SOL (Solana devnet). Payment goes to a Sealed program on Solana, and anyone can check it on the public record.</p></div>
       <div class="plan-grid">
         <section class="panel plan"><h2>Free</h2><p class="price">0 SOL</p><ul class="tick" id="freeList"></ul></section>
         <section class="panel plan premium"><h2>Premium</h2><p class="price" id="planPrice">— SOL / month</p><ul class="tick" id="premiumList"></ul></section>
@@ -219,7 +219,7 @@
       </section>
     </section>
 
-    <footer class="app-footer"><span>Sealed</span><a href="/verify">Check a locked file</a><span>Test network · not legal advice</span></footer>
+    <footer class="app-footer"><span>Sealed</span><a href="/verify">Check a locked file</a><span>Solana devnet · not legal advice</span></footer>
   </main>
 </div>
 <script type="module" src="/app.js"></script>

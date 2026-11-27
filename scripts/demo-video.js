@@ -39,7 +39,7 @@ const LINES = {
   caps: 'Sealed can lock a file until a time, split its key between trusted people, run a private live chat, trace leaked copies, and record every attempt on Solana.',
   how: 'In this example, a legal team shares a merger agreement in a chat, locked until nine o\'clock. An early attempt is blocked and recorded. At nine, it opens, and it is proven to be the same file.',
   record: 'These values are read live from the Solana devnet: the contract status, files locked, transactions, and blocked attempts.',
-  security: 'Files are encrypted on your device. The key can be split. The time is enforced by a public smart contract. And a changed file will never open.',
+  security: 'Files are encrypted on your device. The key can be split. The time is enforced by a public Solana program. And a changed file will never open.',
   uses: 'It works for every field: contracts, government orders, company results, tender bids, merger plans, court rulings, wills and more.',
   t_intro: 'Now, the live product. The first flow: open on a date and time. A company locks its quarterly results until the announcement.',
   a_file: 'The file is chosen, and encrypted inside the browser. Nothing readable ever leaves the device.',

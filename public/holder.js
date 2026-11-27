@@ -27,6 +27,7 @@ async function load() {
     $('result').className = 'result tampered';
     $('result').replaceChildren(el('h2', { text: 'Cancelled by the owner' }), el('p', { text: 'This file can no longer be opened. Its key was destroyed. Ask the sender for the new link.' }));
     for (const id of ['openBtn', 'releaseBtn']) if ($(id)) $(id).disabled = true;
+    $('releaseBtn').textContent = 'Cancelled'; if ($('state')) { $('state').textContent = 'Cancelled'; $('state').className = 'badge bad'; }
     return;
   }
   $('title').textContent = seal.label; $('who').textContent = `${secret.l ? secret.l + ', you' : 'You'} are 1 of ${seal.n} trusted people · ${seal.k} must say yes`;

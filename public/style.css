@@ -975,3 +975,16 @@ h1, .lp-h2, .lp-display-2 { text-wrap: balance; }
 .editor-card > .field-note { padding-bottom: 16px; }
 @media (max-width: 700px) { .ed-page { padding: 32px 22px; min-height: 600px; } .ed-page-wrap { padding: 12px 6px; } }
 @media print { .ed-toolbar, .helper-fab, .helper-panel { display: none !important; } }
+
+/* ---------- phones: page menus, app bar, hero ---------- */
+@media (max-width: 960px) {
+  .land-top:has(.land-nav) .land-nav { display: flex; grid-column: 1 / -1; order: 3; width: 100%; justify-content: flex-start; flex-wrap: nowrap; overflow-x: auto; gap: 18px; font-size: .8rem; padding-bottom: 2px; }
+  .land-top .land-nav a { white-space: nowrap; padding: 4px 0; }
+  .land-top:has(.land-nav) { flex-wrap: wrap; }
+}
+@media (max-width: 760px) {
+  .workspace-nav { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  .lp-hero { padding-top: 180px; }
+  .lp-canvas { opacity: .1; }
+}
+.land-actions .btn { white-space: nowrap; }
