@@ -9,5 +9,10 @@ playwright-report/
 test-results/
 public/assets/
 .vercel-static/
-IMPLEMENTATION-PLAN.md
-validation-data/
+demo/
+*.mp4
+*.tar.gz
+.vscode/
+MENTOR-NOTES.md
+DEMO-SCRIPT.md
+test-results/

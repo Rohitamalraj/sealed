@@ -10,8 +10,6 @@ playwright-report/
 test-results/
 .vercel
 .vercel-static/
-IMPLEMENTATION-PLAN.md
-validation-data/
 /demo/
 
 # reference screen recordings (large, not part of the app)

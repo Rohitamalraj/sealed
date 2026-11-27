@@ -81,7 +81,7 @@ $('releaseBtn').onclick = async () => {
     for (let i = 0; i < 20 && seal.unlockBy !== 'merge' && Date.now() + skew >= seal.unlockAtMs; i++) {
       const clock = await createClient({ rpcUrls: cfg.rpcUrls, programId: cfg.programId }).clockMs();
       if (clock >= seal.unlockAtMs) break;
-      $('status').textContent = 'Waiting for the blockchain clock…';
+      $('status').textContent = 'Waiting for the Solana clock…';
       await new Promise((r) => setTimeout(r, 1500));
     }
     $('status').textContent = 'Recording your yes…';

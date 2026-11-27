@@ -9,17 +9,17 @@
 <body class="landing">
 <header class="land-top"><a class="brand" href="/"><img class="brand-logo" src="/logo.svg" alt="" width="34" height="34"><span class="brand-mark">Sealed</span><span class="brand-sub">check any file yourself</span></a><nav class="land-nav"><a href="/app">Lock a file</a></nav></header>
 <main class="open-main">
-  <div class="page-title"><p class="eyebrow">Check a locked file</p><h1>Is this file real, and who attempted to open it?</h1><p>Paste the link you were sent. We read the public record directly, so you do not have to trust us.</p></div>
+  <div class="page-title"><p class="eyebrow">Check a locked file</p><h1>Is this file real, and who attempted to open it?</h1><p>Paste the link you were sent. We read the record directly from Solana, so you do not have to trust us.</p></div>
   <section class="panel">
     <label for="sealId">The link you were sent</label><input id="sealId" placeholder="Paste the link here" autocomplete="off">
     <label for="doc">Optional: a locked copy you downloaded, to check it was not changed</label><input id="doc" type="file" accept=".sealed,application/json">
     <div class="row"><button id="check" class="big-btn">Check</button></div>
   </section>
   <div id="verdict" class="verdict hidden" role="status"></div>
-  <section class="panel hidden" id="record"><h2 class="panel-title">What the public record says</h2><div class="info-list" id="fields"></div></section>
+  <section class="panel hidden" id="record"><h2 class="panel-title">What the record on Solana says</h2><div class="info-list" id="fields"></div></section>
   <section class="panel hidden" id="logBox"><h2 class="panel-title">Every attempt to open it</h2><ol id="log" class="activity"></ol></section>
 </main>
-<footer class="app-footer land-foot"><span>Sealed</span><a href="/">Home</a><span>Test network</span></footer>
+<footer class="app-footer land-foot"><span>Sealed</span><a href="/">Home</a><span>Solana devnet</span></footer>
 <script type="module" src="/verify.js"></script>
 </body>
 </html>

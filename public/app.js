@@ -29,9 +29,9 @@ async function chainTick() {
     const r = await api('/api/chain');
     if (!r.ok) throw new Error(r.body.error);
     $('sideSeals').textContent = r.body.config.seal_count; $('lastSync').textContent = utcText(Date.parse(r.body.at));
-    $('chainState').textContent = 'BLOCKCHAIN: CONNECTED'; $('chainDot').className = 'dot ok';
+    $('chainState').textContent = 'SOLANA DEVNET: CONNECTED'; $('chainDot').className = 'dot ok';
     $('net').textContent = 'Online'; $('net').className = 'badge ok';
-  } catch { $('chainState').textContent = 'BLOCKCHAIN: SLOW'; $('chainDot').className = 'dot warn'; $('net').textContent = 'Slow connection'; $('net').className = 'badge warn'; }
+  } catch { $('chainState').textContent = 'SOLANA DEVNET: SLOW'; $('chainDot').className = 'dot warn'; $('net').textContent = 'Slow connection'; $('net').className = 'badge warn'; }
 }
 chainTick(); setInterval(() => !document.hidden && chainTick(), 10000);
 
