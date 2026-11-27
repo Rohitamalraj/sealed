@@ -36,7 +36,8 @@ The same lock works for contracts, government orders, company results, tender bi
 
 | | |
 |---|---|
-| Live app | Not deployed yet. [Run it locally](#run-it-locally) |
+| Live app (Solana devnet) | **https://sealedfiles.vercel.app** |
+| Proof page | https://sealedfiles.vercel.app/proof |
 | Video | Not recorded yet |
 
 ## Screenshots
@@ -175,7 +176,7 @@ None of these is built yet.
 
 | Step | What it changes |
 |---|---|
-| Hosted demo and video | Judges can try it |
+| Demo video | A short walkthrough for judges |
 | drand timelock for time-only papers | The server holds no usable key before exam time; relies on drand, and cancelling can no longer be guaranteed |
 | Key pieces encrypted to the exam centre | The server never receives the key in normal operation; K approvers acting early could still open it |
 | Print watermarking | Tiny per-centre variations in the printed page, to help trace photographed leaks beyond today's wording and order clues; needs testing on real photos |
@@ -301,7 +302,7 @@ Results from 28 November 2026. "Local validator" is `solana-test-validator`, a r
 | Browser, offline | `npm run test:browser` | 3 passed | no chain |
 | Browser, end to end | `npm run test:e2e` | passed: lock 2-of-3, refuse early, release, open, auto-open, tamper | local validator, devnet (desktop and emulated Pixel 7) |
 
-Nine pages were also checked for fit on emulated Pixel 7 and iPhone SE screens. Not tested: real phones, and signing with the Phantom and Solflare wallets (the tests sign the same messages and transactions with generated keys).
+On the hosted app, locking, an early refusal, automatic opening and a 2-of-3 release were checked in a desktop browser on 28 November 2026. Nine pages were also checked for fit on emulated Pixel 7 and iPhone SE screens. Not tested: real phones, and signing with the Phantom and Solflare wallets (the tests sign the same messages and transactions with generated keys).
 
 </details>
 

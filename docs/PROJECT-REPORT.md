@@ -6,10 +6,11 @@
 
 | | |
 |---|---|
+| Live app | https://sealedfiles.vercel.app |
 | Source code | https://github.com/Rohitamalraj/sealed |
 | Network | Solana devnet |
 | Program | see [`SEALED-DEPLOYMENT.json`](SEALED-DEPLOYMENT.json) and the [README](../README.md#solana-proof) |
-| Hosting | Runs locally; Vercel (functions), Vercel Blob and Upstash Redis are supported |
+| Hosting | Vercel (functions), Vercel Blob (encrypted files), Upstash Redis (records) |
 
 ---
 
@@ -254,7 +255,6 @@ Devnet transactions are listed in the [README](../README.md#solana-proof).
 | Item | What to do |
 |---|---|
 | Demo video | Not recorded yet (`npm run demo:video`) |
-| Hosted copy | Set the Solana variables on the host and redeploy |
 
 ---
 
