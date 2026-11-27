@@ -20,6 +20,21 @@ Built for the **Best App Overall on Solana** track.
 
 The full deployment record (program, config account, operator, deploy and init transactions) is in [`docs/SEALED-DEPLOYMENT.json`](docs/SEALED-DEPLOYMENT.json), written by `npm run solana:init`.
 
+## For judges: read in this order
+
+| Step | Open | What it shows |
+|---|---|---|
+| 1 | [Live demo](https://sealed-solana.vercel.app) | Lock a file and try to open it early |
+| 2 | [See the program say no](#see-the-program-say-no) | A real refusal and a real open on devnet |
+| 3 | [`program/src/lib.rs`](program/src/lib.rs) | The instructions the Solana program accepts |
+| 4 | [`program/src/state.rs`](program/src/state.rs) | Account layouts, unlock rules and their unit tests |
+| 5 | [`lib/sealedSolana.js`](lib/sealedSolana.js) | How the app encodes instructions and reads accounts |
+| 6 | [`lib/sealcrypto.js`](lib/sealcrypto.js) | Encryption and K-of-N key splitting |
+| 7 | [`server/index.js`](server/index.js) and [`server/sealChain.js`](server/sealChain.js) | The release service and its Solana client |
+| 8 | [`public/app.js`](public/app.js) and [`public/editor.js`](public/editor.js) | The lock form and the document editor |
+| 9 | [`tests/`](tests/) | Unit and browser tests |
+| 10 | [Security and limits](#security-and-limits) | What is enforced on-chain and what is still trusted |
+
 ## See the program say no
 
 Both transactions are the same file on devnet, locked through the live site:
@@ -224,21 +239,34 @@ Two notes if you host it yourself:
 
 ## Repository structure
 
+Listed in reading order: the on-chain program first, then the code around it.
+
 ```text
-program/                Solana program (native Rust)
-  src/lib.rs            entrypoint, instructions, PDA creation, CPI, events
-  src/state.rs          account layouts and the pure rules, with host unit tests
-lib/sealedSolana.js     Borsh codec, PDAs and account decoders (server + browser)
-lib/sealcrypto.js       AES-256-GCM container, Shamir parts, part wrapping
-server/                 release service (Node, no framework)
-  sealChain.js          Solana client for the operator
-  walletAuth.js         one-time challenges and ed25519 wallet signature checks
-client/                 browser bundles (holder signing, wallet)
-public/                 pages: landing, lock, open, holder, verify, explorer, proof, chat, plans
-public/chain.json       program id and RPC, written at deploy time, so chain-only pages need no API
-scripts/                solana-setup.js, chain-smoke.js, build, browser tests, renders
-docs/                   diagrams, brand, deployment record
-tests/                  node:test unit tests
+program/                  1. Solana program (native Rust)
+  src/lib.rs                 entrypoint, instructions, PDA creation, CPI, events
+  src/state.rs               account layouts and the pure rules, with host unit tests
+lib/                      2. shared logic (server and browser)
+  sealedSolana.js            Borsh codec, PDAs and account decoders
+  sealcrypto.js              AES-256-GCM container, Shamir parts, part wrapping
+  playbooks.js               ready-made lock setups by job
+  templates.js               document templates for the editor
+  exam.js                    per-recipient copies and leak tracing
+  helper-brain.js            chat helper rules: navigation and edit commands
+server/                   3. release service (Node, no framework)
+  index.js                   HTTP API and static pages
+  sealChain.js               Solana client for the operator
+  sealStore.js, kv.js        encrypted files and metadata storage
+  walletAuth.js              one-time challenges and wallet signature checks
+  plans.js, alerts.js        Premium plans and early-open alerts
+  chat.js, assistant.js      private chat and AI writing
+api/index.js                 Vercel entry point for the same server
+client/                   4. browser bundle sources (holder signing, wallet)
+public/                   5. pages and their scripts: landing, app, open, holder,
+                             verify, explorer, proof, chat
+  chain.json                 program ID and RPC, so chain-only pages need no API
+tests/                    6. node:test unit tests; tests/browser/ holds Playwright
+scripts/                     setup, build, smoke tests and renders
+docs/                        deployment record, diagrams, brand, submission kit
 ```
 
 ## Built before and during the hackathon
@@ -248,8 +276,8 @@ Dev3pack Global Hackathon, 27–29 November 2026.
 | When | What |
 |---|---|
 | **Before: 12–15 November** | An earlier NEAR version of the idea, for a NEAR hackathon (it began from an older prototype of ours, visible at the start of the git history). |
-| **Before: 25–26 November** | The Solana version: native Rust program, deployed to devnet, with the server, browser client, wallet sign-in, payments and tests ported. Then the situation playbooks, the document editor with templates, the on-page helper and leak tracing for any numbered document. |
-| **During: 27–29 November** | Nothing yet. Changes made during the event are listed here. |
+| **Before: 25–26 November** | The Solana version: native Rust program, deployed to devnet, with the server, browser client, wallet sign-in, payments and tests ported. Then the situation playbooks, the document editor with templates, the chat helper with AI writing, and leak tracing for any numbered document. |
+| **During: 27–29 November** | A reading order for reviewers, a fuller file map and clearer code comments. |
 
 The git history carries the real dates.
 

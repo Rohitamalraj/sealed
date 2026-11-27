@@ -61,7 +61,7 @@ test('the hosted site locks a file, refuses an early open, and opens it on time'
   const links = await p.$$eval('a[href*="explorer.solana.com"]', (a) => a.map((x) => x.href));
   expect(links.length).toBeGreaterThan(0);
   expect(links.filter((h) => !h.includes('cluster=devnet')), 'every explorer link names the cluster').toEqual([]);
-  expect(links.filter((h) => h.includes('/txns/')), 'no NEAR-style explorer paths').toEqual([]);
+  expect(links.filter((h) => h.includes('/txns/')), 'transaction links use the /tx/ path').toEqual([]);
   await p.close();
 
   expect(errors, 'no uncaught page errors').toEqual([]);

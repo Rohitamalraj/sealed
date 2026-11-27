@@ -76,12 +76,12 @@ test('cloud seal store keeps metadata and alerts in Redis and reads ciphertext f
 test('a key prefix keeps two deployments sharing one Redis apart', async () => {
   const shared = memoryKv();
   const a = prefixedKv(shared, 'sol:');
-  const b = prefixedKv(shared, 'near:');
+  const b = prefixedKv(shared, 'other:');
 
   await a.set('seal:abc', { from: 'solana' });
-  await b.set('seal:abc', { from: 'near' });
+  await b.set('seal:abc', { from: 'other' });
   assert.deepEqual(await a.get('seal:abc'), { from: 'solana' });
-  assert.deepEqual(await b.get('seal:abc'), { from: 'near' });
+  assert.deepEqual(await b.get('seal:abc'), { from: 'other' });
 
   await a.rpush('activity', 1); await a.rpush('activity', 2);
   await b.rpush('activity', 9);
@@ -97,7 +97,7 @@ test('a key prefix keeps two deployments sharing one Redis apart', async () => {
 
   // The underlying store really holds both, under distinct keys.
   assert.equal(await shared.get('sol:seal:abc') !== null, true);
-  assert.equal(await shared.get('near:seal:abc') !== null, true);
+  assert.equal(await shared.get('other:seal:abc') !== null, true);
   assert.equal(await shared.get('seal:abc'), null);
 
   // No prefix leaves the store untouched, so a local run is unchanged.

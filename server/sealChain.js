@@ -104,7 +104,7 @@ export function createSealChain(config = sealChainConfig()) {
     },
     /** Every transaction that touched a seal account, newest first. */
     sealSignatures: (sealId, limit = 50) => rpc((c) => c.getSignaturesForAddress(seeds.seal(config.program, sealId), { limit }, COMMITMENT)),
-    /** Same argument names as the NEAR version, so the server code barely changes. */
+    /** Takes the seal details under the names the release service uses. */
     createSeal: (a) => send(instructions.createSeal(config.program, config.opsKeypair.publicKey, {
       sealId: a.seal_id, ownerLabel: a.owner, fileHash: a.file_hash, unlockAtMs: Number(a.unlock_at_ms), mode: a.mode,
       k: a.threshold_k, n: a.total_n, holders: a.holders, commitments: a.commitments, ownerWallet: a.owner_wallet || null })).then((r) => ({ txHash: r.txHash, value: r.status })),

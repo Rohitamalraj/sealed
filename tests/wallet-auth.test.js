@@ -34,5 +34,5 @@ test('wrong signer, wrong text and reused challenges are refused', async () => {
 
 test('only real Solana addresses are valid account ids', () => {
   assert.equal(validAccountId(Keypair.generate().publicKey.toBase58()), true);
-  for (const bad of ['alice.testnet', '', '0OIl0OIl0OIl0OIl0OIl0OIl0OIl0OIl', 'x'.repeat(50)]) assert.equal(validAccountId(bad), false, bad);
+  for (const bad of ['alice.example', '', '0OIl0OIl0OIl0OIl0OIl0OIl0OIl0OIl', 'x'.repeat(50)]) assert.equal(validAccountId(bad), false, bad);
 });
