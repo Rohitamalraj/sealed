@@ -208,12 +208,6 @@ Dev3pack Global Hackathon, 27–29 November 2026.
 | **Before: 25–26 November** | The Solana version: native Rust program, deployed to devnet, with the server, browser client, wallet sign-in, payments and tests ported. Then the situation playbooks, the document editor with templates, the chat helper with AI writing, and leak tracing for any numbered document. |
 | **During: 27–29 November** | A reading order for reviewers, a fuller file map and clearer code comments. **28 November:** fixes from full UI testing (the explorer and check pages no longer call the server, cancelled files, traceable copies, phone menus and layout, a page-not-found screen, helper answers, consistent Solana wording) and keeping local key files out of deployments. **New feature:** a one-button 2-of-3 demo at `/demo`. Test configs tidied into `tests/playwright/`. The opening page now reads the file fingerprint directly from Solana. A wallet chooser, and a fix so own-wallet approval and wallet-only files accept real (case-sensitive) addresses. |
 
-The git history carries the real dates. It has two lines, which can look confusing:
-
-- One line starts on 27 November, when the earlier version was committed to this repository file by file. On 28 November that line began moving the copy to Solana.
-- The other line holds the work  27–28 November, including the native Rust program.
-
-A merge on 28 November joined them and kept the files of the second line.
 
 ### Licence and history
 
