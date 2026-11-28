@@ -278,9 +278,13 @@ Dev3pack Global Hackathon, 27–29 November 2026.
 |---|---|
 | **Before: 12–15 November** | An earlier version of our idea, on another blockchain. |
 | **Before: 25–26 November** | The Solana version: native Rust program, deployed to devnet, with the server, browser client, wallet sign-in, payments and tests ported. Then the situation playbooks, the document editor with templates, the chat helper with AI writing, and leak tracing for any numbered document. |
-| **During: 27–29 November** | A reading order for reviewers, a fuller file map and clearer code comments. |
+| **During: 27–29 November** | A reading order for reviewers, a fuller file map and clearer code comments. **28 November:** fixes from full UI testing (the explorer and check pages no longer call the server, cancelled files, traceable copies, phone menus and layout, a page-not-found screen, helper answers, consistent Solana wording) and keeping local key files out of deployments. |
 
 The git history carries the real dates.
+
+## Team
+
+Solo builder.
 
 ## Licence and history
 
