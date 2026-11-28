@@ -1,5 +1,5 @@
 // Smoke test against the deployed site (Vercel + Blob + Redis), not a local server.
-//   PROD_URL=https://sealed-solana.vercel.app npx playwright test --config=playwright.prod.config.js
+//   PROD_URL=https://sealed-solana.vercel.app npx playwright test --config=tests/playwright/prod.config.js
 // Locks a real file through the hosted app, checks the program refuses an early open and
 // records it, then opens it on time. Spends a little devnet SOL from the deployed operator.
 import { test, expect } from '@playwright/test';
