@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { memoryKv, upstashKv, kvConfig, limited, prefixedKv } from '../server/kv.js';
-import { openCloudStore } from '../server/sealStore.js';
+import { memoryKv, upstashKv, kvConfig, limited, prefixedKv } from '../../server/kv.js';
+import { openCloudStore } from '../../server/sealStore.js';
 
 // A small in-process stand-in for the Upstash REST API (one Redis shared by every "instance").
 function testRedis() {

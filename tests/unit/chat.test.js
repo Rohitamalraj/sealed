@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createChat } from '../server/chat.js';
-import { memoryKv } from '../server/kv.js';
+import { createChat } from '../../server/chat.js';
+import { memoryKv } from '../../server/kv.js';
 
 function setup() {
   let t = 1_000_000;

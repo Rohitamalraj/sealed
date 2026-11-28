@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createAssistant, cleanMessages, keysFrom, MAX_CHARS, MAX_TURNS } from '../server/assistant.js';
-import { reply } from '../lib/helper-brain.js';
+import { createAssistant, cleanMessages, keysFrom, MAX_CHARS, MAX_TURNS } from '../../server/assistant.js';
+import { reply } from '../../lib/helper-brain.js';
 
 test('only recent, well-formed turns are sent, starting and ending with the user', () => {
   const many = Array.from({ length: 21 }, (_, i) => ({ role: i % 2 ? 'assistant' : 'user', content: 'hello' }));

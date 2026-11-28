@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createPlans, planLimits } from '../server/plans.js';
-import { memoryKv } from '../server/kv.js';
+import { createPlans, planLimits } from '../../server/plans.js';
+import { memoryKv } from '../../server/kv.js';
 
 function setup({ active = true } = {}) {
   let t = 1_000_000, reads = 0;

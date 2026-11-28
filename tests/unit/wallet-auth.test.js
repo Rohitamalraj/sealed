@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { Keypair } from '@solana/web3.js';
 import { sign } from 'node:crypto';
 import { createPrivateKey } from 'node:crypto';
-import { createChallenges, verifyProof, validAccountId, challengeText } from '../server/walletAuth.js';
-import { memoryKv } from '../server/kv.js';
+import { createChallenges, verifyProof, validAccountId, challengeText } from '../../server/walletAuth.js';
+import { memoryKv } from '../../server/kv.js';
 
 // Sign exactly as a wallet's signMessage does: raw ed25519 over the UTF-8 text.
 function walletSign(kp, text) {

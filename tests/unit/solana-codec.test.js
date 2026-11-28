@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Keypair, PublicKey } from '@solana/web3.js';
 import { createHash } from 'node:crypto';
-import { instructions, seeds, decodeSeal, decodeConfig, decodeQuota, statusFromTx, toBytes32 } from '../lib/sealedSolana.js';
+import { instructions, seeds, decodeSeal, decodeConfig, decodeQuota, statusFromTx, toBytes32 } from '../../lib/sealedSolana.js';
 
 const PROGRAM = Keypair.generate().publicKey.toBase58();
 const hex = (n) => n.toString(16).padStart(2, '0').repeat(32);

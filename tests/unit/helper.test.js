@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { reply, formalise, fixSpacing, capitaliseSentences, placeholders } from '../lib/helper-brain.js';
-import { TEMPLATES } from '../lib/templates.js';
-import { PLAYBOOKS } from '../lib/playbooks.js';
+import { reply, formalise, fixSpacing, capitaliseSentences, placeholders } from '../../lib/helper-brain.js';
+import { TEMPLATES } from '../../lib/templates.js';
+import { PLAYBOOKS } from '../../lib/playbooks.js';
 
 test('every role is pointed at templates that exist', () => {
   for (const who of ['I am a teacher', 'I work at a company', 'government officer', 'I am a lawyer', 'I work in HR', 'journalist', 'a letter for my family']) {

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { encryptFile, decryptFile, splitKey, combineKey, partCommitment, sha256Hex, AuthFailure, randomBytes } from '../lib/sealcrypto.js';
+import { encryptFile, decryptFile, splitKey, combineKey, partCommitment, sha256Hex, AuthFailure, randomBytes } from '../../lib/sealcrypto.js';
 
 const fileBytes = (header, size) => { const b = randomBytes(size); b.set(new TextEncoder().encode(header)); return b; };
 const FILES = {
@@ -79,7 +79,7 @@ test('rejects files over 100 MB', async () => {
 });
 
 test('wrapped parts: holders cannot read them; only the right seal and holder unwrap', async () => {
-  const { wrapPart, unwrapPart } = await import('../lib/sealcrypto.js');
+  const { wrapPart, unwrapPart } = await import('../../lib/sealcrypto.js');
   const key = randomBytes(32), wrapKey = randomBytes(32);
   const parts = await splitKey(key, 3, 2);
   const wrapped = await Promise.all(parts.map((p, i) => wrapPart(wrapKey, p.part, 'holder' + i)));

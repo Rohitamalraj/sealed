@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { createAlerts, createGeo, createNotifier, deviceFrom, alertHash, ALERT_KINDS } from '../server/alerts.js';
-import { openSealStore, sealBox, openBox, escrowKey } from '../server/sealStore.js';
+import { createAlerts, createGeo, createNotifier, deviceFrom, alertHash, ALERT_KINDS } from '../../server/alerts.js';
+import { openSealStore, sealBox, openBox, escrowKey } from '../../server/sealStore.js';
 
 const UA = 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36';
 function setup({ chainFails = false } = {}) {

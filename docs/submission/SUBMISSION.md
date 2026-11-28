@@ -6,7 +6,7 @@
 | **One-liner** | Documents nobody can open early: a Solana program enforces the unlock time or K-of-N approval and records every refused attempt. |
 | **Category (optional)** | Security / productivity (pick the closest offered) |
 | **Contract address (devnet)** | `GiERaEA1caXKPVfqJAh8XEHd4zQE12UhDvqiZfSQiwoZ` |
-| **Team** | Solo builder |
+| **Team** | Rohitamalraj and Lakshmi Kanth S (2 members) |
 | **Hub** | Your build station, or online |
 | **Live link** | https://sealed-solana.vercel.app |
 | **2-of-3 demo** | https://sealed-solana.vercel.app/demo |

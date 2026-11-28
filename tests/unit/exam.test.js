@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseExam, setVersions, renderVersion, answerKey, audit, investigate } from '../lib/exam.js';
+import { parseExam, setVersions, renderVersion, answerKey, audit, investigate } from '../../lib/exam.js';
 
 export const PAPER = `Q: A train travels 120 km in 2 hours. What is its average speed?
 A) 60 km/h *

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { PLAYBOOKS, SECTORS, bySector, formValues } from '../lib/playbooks.js';
+import { PLAYBOOKS, SECTORS, bySector, formValues } from '../../lib/playbooks.js';
 
 test('every playbook is a setup the form and the program would accept', () => {
   const ids = new Set();
