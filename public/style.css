@@ -990,3 +990,8 @@ h1, .lp-h2, .lp-display-2 { text-wrap: balance; }
 .land-actions .btn { white-space: nowrap; }
 .demo-row { justify-content: center; }
 .demo-row .big-btn { max-width: 100%; white-space: normal; height: auto; padding-top: 12px; padding-bottom: 12px; }
+/* wallet chooser */
+.wallet-pick { width: min(340px, calc(100vw - 32px)); border: 1px solid var(--line); border-radius: 14px; padding: 22px; background: #fff; color: var(--ink); box-shadow: 0 20px 60px #0003; }
+.wallet-pick::backdrop { background: #11111166; }
+.wallet-pick button { width: 100%; margin-top: 10px; }
+.wallet-pick .wallet-cancel { background: transparent; color: var(--muted); min-height: 36px; }

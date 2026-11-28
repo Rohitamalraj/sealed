@@ -104,7 +104,7 @@ function validateMeta(m) {
   if (unlockAtMs > Date.now() + 366 * 86400_000) fail('Unlock time must be within a year');
   const owner = cleanContact(m.owner || {});
   // Optional allow-list: only these Solana addresses may open, after proving ownership with their wallet.
-  const viewers = Array.isArray(m.viewers) ? [...new Set(m.viewers.map((v) => String(v).trim().toLowerCase()).filter(Boolean))] : [];
+  const viewers = Array.isArray(m.viewers) ? [...new Set(m.viewers.map((v) => String(v).trim()).filter(Boolean))] : [];
   if (viewers.length > MAX_VIEWERS) fail(`At most ${MAX_VIEWERS} viewer accounts`);
   for (const v of viewers) if (!validAccountId(v)) fail(`"${v}" is not a valid Solana address`);
   if (m.mode === 'single') {
@@ -277,7 +277,7 @@ export async function handler(req, res) {
 
     const acct = p.match(/^\/api\/accounts\/([^/]{2,64})$/);
     if (acct && req.method === 'GET') {
-      const id = decodeURIComponent(acct[1]).toLowerCase();
+      const id = decodeURIComponent(acct[1]); // Solana addresses are case-sensitive
       if (!validAccountId(id)) return send(res, 400, { error: 'Not a valid Solana address' });
       return send(res, 200, await chain.lookupAccount(id));
     }
@@ -446,7 +446,7 @@ export async function handler(req, res) {
           const stored = await store.readFile(sealId), onChain = await chain.getSeal(sealId).catch(() => null);
           detail = `Reported by viewer. Server copy ${stored && onChain && sha256(stored) === onChain.file_hash ? 'matches' : 'does NOT match'} the on-chain hash.`;
         }
-        const account = typeof body.account === 'string' && /^[a-z0-9._-]{2,64}$/.test(body.account) ? body.account : null;
+        const account = typeof body.account === 'string' && validAccountId(body.account) ? body.account : null;
         const alert = await alerts.createAlert({ sealId, kind: body.kind, ip, userAgent: ua, gps: body.gps, account, detail });
         return send(res, 201, { alertId: alert.id, hash: alert.hash });
       }

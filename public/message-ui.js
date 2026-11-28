@@ -39,7 +39,7 @@ $('msgFile').onchange = () => {
   $('msgFileInfo').textContent = f ? `${f.name} (${(f.size / 1048576).toFixed(1)} MB)` : 'No photo or file added.';
 };
 $('msgOnly').oninput = async () => {
-  const id = $('msgOnly').value.trim().toLowerCase();
+  const id = $('msgOnly').value.trim();
   if (!id) return void ($('msgOnlyCheck').textContent = '');
   if (!ACCOUNT_RE.test(id)) return void ($('msgOnlyCheck').textContent = `✕ "${id}" does not look like a Solana address`);
   const r = await api(`/api/accounts/${encodeURIComponent(id)}`);
@@ -69,7 +69,7 @@ $('msgForm').onsubmit = async (e) => {
     const when = document.querySelector('input[name=msgWhen]:checked').value;
     const unlockAtMs = when === 'soon' ? Math.ceil((Date.now() + 30_000) / 1000) * 1000 : new Date($('msgAt').value).getTime();
     if (!Number.isFinite(unlockAtMs) || unlockAtMs < Date.now() + 25_000) throw new Error('Please choose a time at least 1 minute from now');
-    const only = $('msgOnly').value.trim().toLowerCase();
+    const only = $('msgOnly').value.trim();
     if (only && !$('msgOnlyCheck').textContent.startsWith('✓')) throw new Error('Please check the Solana address');
     status('Scrambling your message on this device…');
     const { sealed, key, hash } = await encryptFile(await bundle(text, file), { name: 'secret-message.json', type: 'application/vnd.sealed.message+json' });
