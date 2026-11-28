@@ -16,7 +16,7 @@ Built for the **Best App Overall on Solana** track.
 |---|---|
 | **Live app** | **<https://sealed-solana.vercel.app>** (Solana devnet) |
 | **2-of-3 demo** | **<https://sealed-solana.vercel.app/demo>** (about 90 seconds, no wallet) |
-| **Demo video (under 3 minutes)** | Not uploaded yet |
+| **Demo video (under 3 minutes)** | **<https://youtu.be/EIxRjMTjQDg>** |
 | **Program ID (devnet)** | [`GiERaEA1caXKPVfqJAh8XEHd4zQE12UhDvqiZfSQiwoZ`](#program-address-and-transactions) |
 
 ## Screenshots

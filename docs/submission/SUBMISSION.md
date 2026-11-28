@@ -11,7 +11,7 @@
 | **Live link** | https://sealed-solana.vercel.app |
 | **2-of-3 demo** | https://sealed-solana.vercel.app/demo |
 | **Repo** | https://github.com/Rohitamalraj/sealed |
-| **Demo video** | _add the link (under 3 minutes)_ |
+| **Demo video** | https://youtu.be/EIxRjMTjQDg |
 | **Images** | The three PNG files in this folder |
 
 ## Description
@@ -30,13 +30,6 @@ A real early open being refused: https://explorer.solana.com/tx/kWszwQ3cVnHdC6at
 
 Limits: devnet only. Sealed was ported to Solana from an earlier version on another blockchain, before this event; the README says what was built when. Written with help from an AI coding assistant.
 
-## Demo video (1 minute 40 seconds)
+## Demo video (2 minutes 56 seconds)
 
-| Time | Show |
-|---|---|
-| 0:00–0:09 | The problem: one person can open a confidential document too early |
-| 0:09–0:34 | Lock it for 2 of 3 directors; an early approval and an early open are refused |
-| 0:34–1:02 | After the time: one approval is not enough, two open the file |
-| 1:02–1:15 | The record on the Solana explorer |
-| 1:15–1:30 | Limits |
-| 1:30–1:39 | Where to try it |
+<https://youtu.be/EIxRjMTjQDg>
