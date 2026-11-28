@@ -35,10 +35,15 @@ function adapt(wallet) {
 }
 
 const adapted = new Map();
-/** Every Solana wallet available in this browser, one entry per name. */
+/** Every Solana wallet available in this browser, one entry per name, with each way to reach it. */
 export function listWallets() {
   const found = new Map();
-  const add = (name, provider) => { const key = name.toLowerCase().replace(/\s*wallet$/, ''); if (provider && !found.has(key)) found.set(key, { key, name, provider }); };
+  const add = (name, provider) => {
+    if (!provider) return;
+    const key = name.toLowerCase().replace(/\s*wallet$/, ''), entry = found.get(key);
+    if (!entry) found.set(key, { key, name, provider, providers: [provider] });
+    else if (!entry.providers.includes(provider)) entry.providers.push(provider);
+  };
   for (const w of registered) {
     if (!w.features?.['standard:connect'] || !w.features?.['solana:signTransaction']) continue;
     if (!adapted.has(w)) adapted.set(w, adapt(w));
@@ -76,28 +81,73 @@ function pick(wallets) {
   });
 }
 
+const ANSWER_MS = 60_000;
+const declined = (e) => e?.code === 4001 || /reject|denied|declin|cancel/i.test(e?.message || '');
+
+/** A visible "waiting" box, so a wallet window that is hidden or locked is not silence. */
+function waiting(name) {
+  const dialog = document.createElement('dialog');
+  dialog.className = 'wallet-pick wallet-wait';
+  dialog.setAttribute('aria-label', `Waiting for ${name}`);
+  const title = document.createElement('h2'); title.textContent = `Waiting for ${name}`;
+  const note = document.createElement('p'); note.textContent = `Unlock ${name} and approve the request. If no window appeared, click the ${name} icon in your browser.`;
+  const cancel = document.createElement('button'); cancel.type = 'button'; cancel.className = 'secondary wallet-cancel'; cancel.textContent = 'Cancel';
+  let timer;
+  const stopped = new Promise((_, reject) => {
+    const stop = (message) => reject(Object.assign(new Error(message), { final: true }));
+    cancel.onclick = () => stop('Connecting was cancelled');
+    dialog.addEventListener('cancel', (e) => { e.preventDefault(); stop('Connecting was cancelled'); });
+    timer = setTimeout(() => stop(`${name} did not answer. Unlock it, then reload this page and try again.`), ANSWER_MS);
+  });
+  stopped.catch(() => {});
+  dialog.append(title, note, cancel);
+  document.body.append(dialog);
+  dialog.showModal();
+  return { stopped, close: () => { clearTimeout(timer); dialog.close(); dialog.remove(); } };
+}
+
+/** Connect, trying each way of reaching the chosen wallet until one works. */
+async function connectWith(wallet) {
+  const box = waiting(wallet.name);
+  let failure;
+  try {
+    for (const provider of wallet.providers) {
+      try {
+        const r = await Promise.race([provider.connect(), box.stopped]);
+        wallet.provider = provider; chosen = wallet; remember(wallet.key);
+        return (r?.publicKey || provider.publicKey).toBase58();
+      } catch (e) { failure = e; if (e.final || declined(e)) break; }
+    }
+  } finally { box.close(); }
+  if (failure?.final) throw failure;
+  if (declined(failure)) throw new Error(`The request was declined in ${wallet.name}`);
+  throw new Error(`${wallet.name} did not connect (${failure?.message || 'no reason given'}). Unlock it, check that it has a Solana account, and if another wallet extension is installed turn that one off and reload.`);
+}
+
 export const hasWallet = () => listWallets().length > 0;
 /** The chosen wallet's address. A wallet chosen earlier is reconnected quietly if it still trusts this site. */
 export async function connectedAccount() {
   const wallet = current();
-  if (wallet && !wallet.provider.publicKey) await wallet.provider.connect({ onlyIfTrusted: true }).then(() => { chosen = wallet; }, () => {});
+  if (wallet && !wallet.provider.publicKey) {
+    for (const provider of wallet.providers) {
+      const ok = await Promise.race([provider.connect({ onlyIfTrusted: true }).then(() => Boolean(provider.publicKey), () => false), new Promise((r) => setTimeout(() => r(false), 4000))]);
+      if (ok) { wallet.provider = provider; chosen = wallet; break; }
+    }
+  }
   return wallet?.provider.publicKey?.toBase58() ?? null;
 }
 export async function connect() {
   const wallets = listWallets();
   if (!wallets.length) throw new Error('No Solana wallet found. Install Phantom or Solflare, switch it to Devnet, then try again.');
-  const wallet = wallets.length === 1 ? wallets[0] : await pick(wallets);
-  const r = await wallet.provider.connect();
-  chosen = wallet; remember(wallet.key);
-  return (r?.publicKey || wallet.provider.publicKey).toBase58();
+  return connectWith(wallets.length === 1 ? wallets[0] : await pick(wallets));
 }
-export async function disconnect() { await current()?.provider.disconnect?.(); chosen = null; remember(null); }
+export async function disconnect() { await current()?.provider.disconnect?.()?.catch?.(() => {}); chosen = null; remember(null); }
 
 /** The chosen, connected wallet; asks first if there is none. */
 async function need() {
   const wallet = current();
   if (!wallet) await connect();
-  else if (!wallet.provider.publicKey) { await wallet.provider.connect(); chosen = wallet; }
+  else if (!wallet.provider.publicKey) await connectWith(wallet);
   return current().provider;
 }
 
