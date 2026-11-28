@@ -2,6 +2,7 @@
 
 | Path | What it is |
 |---|---|
+| [`FEATURES.md`](FEATURES.md) | What the app does |
 | [`PROGRAM.md`](PROGRAM.md) | Instructions, accounts and Solana features of the program |
 | [`DEVELOPMENT.md`](DEVELOPMENT.md) | Tests, hosting, plans, repository structure |
 | [`SEALED-DEPLOYMENT.json`](SEALED-DEPLOYMENT.json) | Program ID, config PDA, operator, and the deploy and init transactions on Solana devnet (written by `npm run solana:init`) |

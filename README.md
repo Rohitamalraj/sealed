@@ -6,6 +6,8 @@
 
 **Contracts, results, bids and wills must stay unread until a set moment or until several people agree: Sealed locks any file until the time you choose, or until K of N trusted people approve, and a Solana program checks the rules and records every refused attempt.**
 
+**The problem.** Today such files travel as email attachments and shared-drive links. Anyone holding one can open it early and forward it, and nobody can prove who looked.
+
 Built for the **Best App Overall on Solana** track.
 
 ## Live demo and video
@@ -17,10 +19,6 @@ Built for the **Best App Overall on Solana** track.
 | **Demo video (under 3 minutes)** | Not uploaded yet |
 | **Program ID (devnet)** | [`GiERaEA1caXKPVfqJAh8XEHd4zQE12UhDvqiZfSQiwoZ`](#program-address-and-transactions) |
 
-## The problem
-
-Contracts, quarterly results, tender bids, government orders, wills and exam papers all have one thing in common: they must stay unread until a set moment, or until several people agree. Today they travel as email attachments and shared-drive links. Anyone who holds the file can open it early and forward it, and nobody can prove who looked.
-
 ## Screenshots
 
 | Start from your situation | Write, then lock |
@@ -29,18 +27,9 @@ Contracts, quarterly results, tender bids, government orders, wills and exam pap
 
 <img src="docs/submission/3-proof-on-solana.png" alt="The Proof page listing real transactions on Solana devnet" width="100%">
 
-## What Sealed does
-
 <p align="center"><img src="docs/brand/story-3d.gif" alt="How Sealed works: write, seal, choose time or merge, refused early on Solana, opened on time" width="80%"></p>
 
-1. **Start from your situation.** 20+ ready setups fill in the lock form: a reserved judgment, a tender bid, board papers, a will, salary letters.
-2. **Write it here.** An editor with templates for each sector, with Word, PDF and text export.
-3. **Encrypt in the browser** with AES-256-GCM. The server receives only ciphertext.
-4. **Split the key** between 2 to 20 people; any K of N can rebuild it.
-5. **Unlock by time or approval.** The Solana program checks its clock and each holder's signature.
-6. **Record every attempt.** Early, non-holder and wrong-part requests are written on-chain, not reverted.
-7. **Trace leaks.** Each recipient can get a differently ordered and worded copy.
-8. **Extras.** An end-to-end encrypted two-person chat, a helper on every page, and Premium paid in SOL or USDC.
+Everything the app does is listed in [`docs/FEATURES.md`](docs/FEATURES.md).
 
 ## Run it locally
 
@@ -85,24 +74,11 @@ Then choose **Lock a file**, set a time two minutes ahead, and press **Open** ea
 | [`client/wallet.js`](client/wallet.js) | Wallet Standard and injected wallets: `connect`, `signTransaction`, `signMessage` |
 | [`server/walletAuth.js`](server/walletAuth.js) | Checks a wallet's signed message against its Solana address |
 
-- **JavaScript:** `@solana/web3.js` (including `findProgramAddressSync`, `sendAndConfirmTransaction`, `getSignaturesForAddress` and return data) and `@noble/hashes` (SHA-256 for PDA seeds in the browser).
-- **Solana Pay:** the transaction-request spec, served from `/api/pay/premium`, so a phone wallet can buy Premium by scanning a QR code.
-- **SPL Token:** `TransferChecked` built by hand and invoked by CPI, plus associated-token-account derivation and idempotent creation, with no extra crate.
+Also used: `@noble/hashes`, a Solana Pay transaction request (`/api/pay/premium`) and an SPL Token `TransferChecked` by CPI.
 
 ### Why Solana
 
 The approval and unlock rules run in a program, and requests sent to it, including refused ones, are recorded where anyone can check them without asking our server. Each attempt is its own transaction, which stays practical because Solana is fast and cheap. Solana does not hide the file: encryption does.
-
-### Code tour
-
-| Folder | What is in it |
-|---|---|
-| [`program/`](program/) | 1. The Solana program (native Rust) |
-| [`lib/`](lib/) | 2. Shared Solana codec, encryption and key splitting |
-| [`server/`](server/), [`api/`](api/) | 3. Release service and its Vercel entry point |
-| [`client/`](client/), [`public/`](public/) | 4. Browser signing, wallets and pages |
-| [`tests/`](tests/) | 5. Unit and browser tests |
-| [`scripts/`](scripts/), [`docs/`](docs/) | Build and setup scripts; reference documents |
 
 ## Architecture
 
@@ -134,14 +110,7 @@ Both transactions are the same file on devnet, locked through the live site:
 
 ### Check it without trusting us
 
-Two pages talk to Solana directly and never call the Sealed API. Their browser tests fail if they do.
-
-| Page | What it shows |
-|---|---|
-| `/explorer` | Every seal the program holds and every recent transaction, including the refused ones, in plain English. Read with `getProgramAccounts` and `getSignaturesForAddress`. |
-| `/verify` | Paste a link: the seal's own account on Solana answers whether the file is real, whether it can be opened yet, and how many attempts were refused. It also names the exact account and node it read, so anyone can repeat the check. |
-
-The opening page also reads each file's SHA-256 fingerprint straight from Solana before decrypting, and opens nothing if it cannot. You still rely on the code and settings the site delivers.
+[`/explorer`](https://sealed-solana.vercel.app/explorer) and [`/verify`](https://sealed-solana.vercel.app/verify) read Solana directly and never call our API. The opening page also checks each file's fingerprint against Solana before decrypting.
 
 ## Trust model and honest limits
 
@@ -183,7 +152,7 @@ None of these is built yet.
 | Print watermarking for traced copies | Help trace a photographed leak, beyond today's wording and order clues; needs testing on real photos |
 | Interviews with likely users | Check the problem and pricing before building more |
 
-## Team
+## Team and contact
 
 | Member | GitHub |
 |---|---|
@@ -209,6 +178,6 @@ The git history carries the real dates. It has two lines, which can look confusi
 
 A merge on 28 November joined them and kept the files of the second line.
 
-## Licence and history
+### Licence and history
 
 Released under the [MIT License](LICENSE). Sealed was ported to Solana from an earlier version of ours on another blockchain: the on-chain part was rewritten as a native Rust Solana program, and the server, browser client, wallet sign-in, payments and tests were moved to Solana. Most of the code was written with an AI coding assistant (Claude Code) under the team's direction.
