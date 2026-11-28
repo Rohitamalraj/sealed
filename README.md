@@ -88,7 +88,7 @@ Free is 5 locked files a day; Premium is unlimited. Premium can be paid two ways
 
 - **In SOL** (0.1 per month), with the `Subscribe` instruction.
 - **In USDC** (1 per month on devnet), with `SubscribeWithToken`, which transfers the token by CPI to the SPL Token program.
-- **By QR, from a phone.** `/api/pay/premium` implements the [Solana Pay](https://docs.solanapay.com/spec) transaction-request spec: the wallet asks for the purchase, Sealed returns an unsigned transaction, and the wallet signs it. The service never signs for the buyer.
+- **By QR, from a phone.** `/api/pay/premium` implements the Solana Pay transaction-request spec: the wallet asks for the purchase, Sealed returns an unsigned transaction, and the wallet signs it. The service never signs for the buyer.
 
 The Free daily limit is enforced by the program, not the service, for anyone who identifies a wallet: `CreateSeal` carries that wallet's plan and quota accounts, and the program refuses the lock that goes past the limit.
 
