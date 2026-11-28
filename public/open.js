@@ -1,5 +1,5 @@
-import { $, api, el, toast, utcText, istText, countdown, bytesText, short, explorer, plainLog, describeSeal } from '/common.js';
-import { decryptFile, combineKey, unwrapPart, fromB64url, sha256Hex, AuthFailure } from '/assets/sealed.js';
+import { $, api, el, toast, utcText, istText, countdown, bytesText, short, explorer, plainLog, describeSeal, chainConfig } from '/common.js';
+import { decryptFile, combineKey, unwrapPart, fromB64url, sha256Hex, AuthFailure, readSeal } from '/assets/sealed.js';
 
 const sealId = location.pathname.split('/').pop();
 // Split seals carry their wrap key in this link's fragment. Browsers never send a fragment
@@ -126,6 +126,11 @@ async function openFile() {
   try {
     $('statusLine').textContent = 'Checking…';
     const proof = await accountProof();
+    // The fingerprint comes straight from Solana, never from the Sealed server's answer. It is read
+    // before asking to open, so an unreadable chain cannot use up a view-once message.
+    const { program, rpcUrls } = await chainConfig();
+    const record = await readSeal(rpcUrls, program, sealId).catch(() => null);
+    if (!record?.file_hash) throw new Error('Could not read the record on Solana, so nothing was opened. Please try again.');
     const r = await api(`/api/seals/${sealId}/open`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ gps: await gps(), proof }) });
     if (r.status === 410) {
       showResult('tampered', el('h2', { text: r.body.status === 'viewed' ? 'Already opened' : 'Cancelled by the owner' }), el('p', { text: r.body.error }));
@@ -148,8 +153,7 @@ async function openFile() {
 
     $('statusLine').textContent = 'Making sure nobody changed the file…';
     const bytes = localCopy || new Uint8Array((await api(`/api/seals/${sealId}/file`)).body);
-    const fresh = await api(`/api/seals/${sealId}`);
-    const chainHash = fresh.body.chain?.fileHash;
+    const chainHash = record.file_hash;
     const actual = await sha256Hex(bytes);
     if (!chainHash || actual !== chainHash) {
       await report('file_tampered', `Viewer computed ${actual.slice(0, 16)}…, chain has ${String(chainHash).slice(0, 16)}…`);

@@ -91,6 +91,8 @@ Two pages talk to Solana directly and never call the Sealed API. Their browser t
 | `/explorer` | Every seal the program holds and every recent transaction, including the refused ones, in plain English. Read with `getProgramAccounts` and `getSignaturesForAddress`. |
 | `/verify` | Paste a link: the seal's own account on Solana answers whether the file is real, whether it can be opened yet, and how many attempts were refused. It also names the exact account and node it read, so anyone can repeat the check. |
 
+The opening page also reads each file's SHA-256 fingerprint straight from Solana before decrypting, and opens nothing if it cannot. You still rely on the code and settings the site delivers.
+
 A receiver does not have to take the app's word for anything: the "Check this yourself on Solana" button on the open page leads to the verifier.
 
 `/proof` lists every transaction with a working devnet explorer link, and, because this is a native Rust program with no Anchor IDL, it also publishes the full instruction set and the exact bytes each instruction carries. Any signature can be decoded from the command line without the app:
@@ -257,6 +259,12 @@ The Free daily limit is enforced by the program, not the service, for anyone who
 - **What is public.** A seal's address is derived from its ID, and the label you give the file is stored on-chain (`owner_label`, up to 120 characters), so don't put secrets in it. The contents and the keys never go on-chain.
 - `Initialize` can be called once. Run `npm run solana:init` right after deploying.
 
+## How it is different
+
+Locking something until a date is not new. [tlock](https://github.com/drand/tlock-js) encrypts data so it can be decrypted only after a future round of the drand network, with no server holding a key. [TimeCapsule on Solana](https://github.com/jiushi506/TimeCapsule-Sol), another hackathon project, publishes time-locked **text** memories that use drand and are stored on-chain.
+
+Sealed is aimed at a different job: **files that need people's approval and a record of attempts.** It combines a time lock or K-of-N approval checked by a Solana program, on-chain records of refused requests, and encrypted files up to 100 MB. The trade-off: for time-only files tlock needs no trusted server, and Sealed today does. This is a short comparison from a brief search, not a full survey.
+
 ## Common questions
 
 **Why Solana?** The approval and unlock rules run in a program, and requests sent to it, including refused ones, are recorded where anyone can check them without asking the Sealed server. It does not hide the file: encryption does. The program is upgradeable.
@@ -266,6 +274,18 @@ The Free daily limit is enforced by the program, not the service, for anyone who
 **What if a link or key is lost?** Copy the share link again from **My files** on the device that locked the file. Keys carried in links are not held by the server: if every copy of a split file's share link is lost, or more than N − K trusted people lose their links, the file cannot be opened. Keep the original.
 
 **Who is it for, and who pays?** Teams that must keep a document closed until a set moment or until several people agree: company boards, legal and government teams, exam boards, and families. The plan to test is a Premium subscription (today paid in devnet SOL or USDC). There are no paying users yet.
+
+## Roadmap
+
+None of these is built yet.
+
+| Step | What it would change |
+|---|---|
+| Timelock encryption (drand) for time-only files | The server would hold no usable key before the time; cancelling a shared file could no longer be guaranteed |
+| Several independent operators | No single server would hold the whole escrowed key |
+| Multisig or frozen upgrade authority, after an audit | The program could not be changed by one key |
+| Print watermarking for traced copies | Help trace a photographed leak, beyond today's wording and order clues; needs testing on real photos |
+| Interviews with likely users | Check the problem and pricing before building more |
 
 ## Repository structure
 
@@ -309,13 +329,13 @@ Dev3pack Global Hackathon, 27–29 November 2026.
 |---|---|
 | **Before: 12–15 November** | An earlier version of our idea, on another blockchain. |
 | **Before: 25–26 November** | The Solana version: native Rust program, deployed to devnet, with the server, browser client, wallet sign-in, payments and tests ported. Then the situation playbooks, the document editor with templates, the chat helper with AI writing, and leak tracing for any numbered document. |
-| **During: 27–29 November** | A reading order for reviewers, a fuller file map and clearer code comments. **28 November:** fixes from full UI testing (the explorer and check pages no longer call the server, cancelled files, traceable copies, phone menus and layout, a page-not-found screen, helper answers, consistent Solana wording) and keeping local key files out of deployments. **New feature:** a one-button 2-of-3 demo at `/demo`. Test configs tidied into `tests/playwright/`. |
+| **During: 27–29 November** | A reading order for reviewers, a fuller file map and clearer code comments. **28 November:** fixes from full UI testing (the explorer and check pages no longer call the server, cancelled files, traceable copies, phone menus and layout, a page-not-found screen, helper answers, consistent Solana wording) and keeping local key files out of deployments. **New feature:** a one-button 2-of-3 demo at `/demo`. Test configs tidied into `tests/playwright/`. The opening page now reads the file fingerprint directly from Solana. |
 
 The git history carries the real dates.
 
 ## Team
 
-Solo builder.
+Solo builder. Questions and feedback: [open an issue](https://github.com/Rohitamalraj/sealed/issues).
 
 ## Licence and history
 
