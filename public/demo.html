@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f5f3">
+  <meta name="description" content="Watch a real 2-of-3 approval run on Solana devnet in about a minute and a half.">
+  <title>Try the 2-of-3 demo · Sealed</title>
+  <link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="/style.css">
+</head>
+<body class="landing seal-page">
+<header class="land-top"><a class="brand" href="/"><img class="brand-logo" src="/logo.svg" alt="" width="34" height="34"><span class="brand-mark">Sealed</span><span class="brand-sub">live demo</span></a><nav class="land-nav"><a href="/app">Lock a file</a><a href="/explorer">Explorer</a><a href="/proof">Proof</a></nav></header>
+<main class="open-main">
+  <p class="eyebrow center">Try it in about 90 seconds</p>
+  <h1 class="center">Three directors. Two must say yes.</h1>
+  <p class="center">One button at a time, you play every part. Each step is a real request on Solana devnet, using a sample document. No wallet needed.</p>
+  <div class="panel lock-panel">
+    <p class="countdown big" id="count">--:--:--</p>
+    <p class="center" id="until">Press the button to lock the sample document.</p>
+    <div class="row demo-row"><button id="next" class="big-btn" type="button">Lock the sample document</button></div>
+    <p class="center muted" id="status" role="status"></p>
+  </div>
+  <section class="panel"><h2 class="panel-title">What happened</h2><ol id="steps" class="activity"><li class="muted">Nothing yet.</li></ol></section>
+  <section id="result" class="result hidden" aria-live="polite"></section>
+  <p class="field-note center">Each run creates one locked file and counts towards the free daily limit.</p>
+</main>
+<footer class="app-footer land-foot"><span>Sealed</span><a href="/app">Lock your own file</a><span>Solana devnet</span></footer>
+<script type="module" src="/demo.js"></script>
+<script type="module" src="/helper.js"></script>
+</body>
+</html>

@@ -988,3 +988,5 @@ h1, .lp-h2, .lp-display-2 { text-wrap: balance; }
   .lp-canvas { opacity: .1; }
 }
 .land-actions .btn { white-space: nowrap; }
+.demo-row { justify-content: center; }
+.demo-row .big-btn { max-width: 100%; white-space: normal; height: auto; padding-top: 12px; padding-bottom: 12px; }

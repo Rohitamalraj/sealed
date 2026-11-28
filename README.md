@@ -14,10 +14,20 @@ Built for the **Best App Overall on Solana** track.
 |---|---|
 | **Live demo** | **<https://sealed-solana.vercel.app>** (Solana devnet) |
 | **Demo video (under 3 minutes)** | Not recorded yet |
+| **Try the 2-of-3 demo** | <https://sealed-solana.vercel.app/demo> (about 90 seconds, no wallet) |
 | **Source code** | <https://github.com/Rohitamalraj/sealed> |
 | **Program ID (devnet)** | `GiERaEA1caXKPVfqJAh8XEHd4zQE12UhDvqiZfSQiwoZ` · [explorer](https://explorer.solana.com/address/GiERaEA1caXKPVfqJAh8XEHd4zQE12UhDvqiZfSQiwoZ?cluster=devnet) |
 | **Config account (PDA)** | `CnjTgnEhg1fPStdeBTthQrr1jXwsyGr12AcD4eq32QAZ` |
 | **Program code** | [`program/src/lib.rs`](program/src/lib.rs) (instructions) · [`program/src/state.rs`](program/src/state.rs) (accounts and rules) |
+
+## Limits in short
+
+- **Split files:** the server stores the released key pieces encrypted and does not receive the key that unlocks them, so it cannot rebuild the file key on its own. You still have to trust the code the site serves.
+- **Time-only files:** the server holds the file key, so a dishonest operator could open such a file early.
+- **Upgradeable program:** the upgrade authority can change the program.
+- **Devnet only and unaudited.** Sealed is not trustless.
+
+Details: [Security and limits](#security-and-limits).
 
 The full deployment record (program, config account, operator, deploy and init transactions) is in [`docs/SEALED-DEPLOYMENT.json`](docs/SEALED-DEPLOYMENT.json), written by `npm run solana:init`.
 
@@ -84,7 +94,7 @@ Each call the program handled logs one `SEALED_EVENT:` JSON line with its result
 
 ## Plans and payments
 
-Free is 5 locked files a day; Premium is unlimited. Premium can be paid two ways, and the plan is recorded in a per-wallet account on Solana either way:
+Free is 5 locked files a day; Premium is unlimited. During judging the hosted site allows 30 a day for visitors without a wallet (the on-chain limit for wallet users stays 5). Premium can be paid two ways, and the plan is recorded in a per-wallet account on Solana either way:
 
 - **In SOL** (0.1 per month), with the `Subscribe` instruction.
 - **In USDC** (1 per month on devnet), with `SubscribeWithToken`, which transfers the token by CPI to the SPL Token program.
@@ -278,7 +288,7 @@ Dev3pack Global Hackathon, 27–29 November 2026.
 |---|---|
 | **Before: 12–15 November** | An earlier version of our idea, on another blockchain. |
 | **Before: 25–26 November** | The Solana version: native Rust program, deployed to devnet, with the server, browser client, wallet sign-in, payments and tests ported. Then the situation playbooks, the document editor with templates, the chat helper with AI writing, and leak tracing for any numbered document. |
-| **During: 27–29 November** | A reading order for reviewers, a fuller file map and clearer code comments. **28 November:** fixes from full UI testing (the explorer and check pages no longer call the server, cancelled files, traceable copies, phone menus and layout, a page-not-found screen, helper answers, consistent Solana wording) and keeping local key files out of deployments. |
+| **During: 27–29 November** | A reading order for reviewers, a fuller file map and clearer code comments. **28 November:** fixes from full UI testing (the explorer and check pages no longer call the server, cancelled files, traceable copies, phone menus and layout, a page-not-found screen, helper answers, consistent Solana wording) and keeping local key files out of deployments. **New feature:** a one-button 2-of-3 demo at `/demo`. |
 
 The git history carries the real dates.
 

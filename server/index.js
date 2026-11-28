@@ -463,6 +463,7 @@ export async function handler(req, res) {
     if (/^\/h\/[A-Za-z0-9_-]{6,64}$/.test(p)) return serveStatic(res, 'holder.html');
     if (/^\/c\/[A-Za-z0-9_-]{16}$/.test(p)) return serveStatic(res, 'chat.html');
     if (p === '/verify') return serveStatic(res, 'verify.html');
+    if (p === '/demo') return serveStatic(res, 'demo.html');
     if (p === '/proof') return serveStatic(res, 'proof.html');
     if (p === '/explorer') return serveStatic(res, 'explorer.html');
     if (p === '/docs-deployment.json') {

@@ -98,3 +98,9 @@ fetch('/docs-deployment.json').then((r) => (r.ok ? r.json() : null)).catch(() =>
   const items = [['The program', `${EXPLORER}/address/${d.contract}?cluster=devnet`, d.contract], ['Put online (deploy transaction)', `${EXPLORER}/tx/${d.deployTx}?cluster=devnet`, d.deployTx.slice(0, 10) + '…'], ['Service account', `${EXPLORER}/address/${d.operator}?cluster=devnet`, d.operator]];
   $('deployLinks').replaceChildren(...items.map(([k, href, v]) => el('a', { href, target: '_blank', rel: 'noopener' }, el('span', { class: 'stat-label', text: k }), el('code', { text: v }))));
 });
+
+// The free daily limit shown on this page is the one the service is configured with.
+fetch('/api/config').then((r) => r.json()).then((c) => {
+  const n = c.plans?.limits?.free?.dailyLocks, at = document.getElementById('freeLimit');
+  if (n && at) at.textContent = n;
+}).catch(() => {});
