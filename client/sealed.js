@@ -5,7 +5,7 @@ import { decodeSeal, instructions, seeds, sendAndConfirm, statusFromTx } from '.
 export * from '../lib/sealcrypto.js';
 // Chain reading for pages that talk to Solana directly, with no Sealed server in between.
 export { createReader, parseEvent, seeds, decodeSeal, decodeConfig } from '../lib/sealedSolana.js';
-export { Connection } from '@solana/web3.js';
+export { Connection, PublicKey } from '@solana/web3.js';
 
 const b64 = (u8) => btoa(String.fromCharCode(...u8));
 const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));

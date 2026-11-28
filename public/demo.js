@@ -1,7 +1,7 @@
 // One-button 2-of-3 demo. It does exactly what the real pages do (encrypt, split, lock, release,
 // open) with three sample holder keys made in this browser, so every step is a real devnet request.
 import { $, api, config, el, istText, countdown } from '/common.js';
-import { encryptFile, decryptFile, splitKey, combineKey, wrapPart, unwrapPart, randomBytes, toB64url, sha256Hex, newHolderKey, releasePart, readSeal, uploadToBlob } from '/assets/sealed.js';
+import { encryptFile, decryptFile, splitKey, combineKey, wrapPart, unwrapPart, randomBytes, toB64url, sha256Hex, newHolderKey, releasePart, readSeal, uploadToBlob, Connection, PublicKey } from '/assets/sealed.js';
 
 const WAIT_MS = 60_000;
 const NAMES = ['Director Asha', 'Director Bala', 'Director Chitra'];
@@ -71,6 +71,18 @@ async function earlyApproval() {
   await api(`/api/seals/${run.sealId}/alerts`, json({ kind: 'early_release', account: run.holders[0].account, detail: `ReleasePart returned early in ${txHash}` }));
   note(`${NAMES[0]} said yes too early: refused`, 'The Solana program refused it and recorded the attempt.', txHash);
 }
+/** The program compares the unlock time with Solana's own clock, which can trail this device by a few seconds. */
+async function waitForChainClock() {
+  const connection = new Connection(cfg.rpcUrls[0], 'confirmed');
+  for (let i = 0; i < 40; i++) {
+    const info = await connection.getAccountInfo(new PublicKey('SysvarC1ock11111111111111111111111111111111'), 'confirmed').catch(() => undefined);
+    if (info === undefined) return; // clock unreadable: carry on and let the program answer
+    const seconds = new DataView(info.data.buffer, info.data.byteOffset).getBigInt64(32, true);
+    if (Number(seconds) * 1000 >= run.unlockAtMs) return;
+    $('status').textContent = 'Waiting a few seconds for the Solana clock…';
+    await new Promise((r) => setTimeout(r, 1500));
+  }
+}
 const requestOpen = () => api(`/api/seals/${run.sealId}/open`, json({}));
 async function earlyOpen() {
   const r = await requestOpen();
@@ -130,7 +142,10 @@ $('next').onclick = async () => {
   if (!STEPS[step]) return location.reload();
   if (busy) return;
   busy = true; paint(); $('status').textContent = STEPS[step].doing;
-  try { await STEPS[step].run(); step++; $('status').textContent = ''; }
+  try {
+    if (STEPS[step].afterTime) { await waitForChainClock(); $('status').textContent = STEPS[step].doing; }
+    await STEPS[step].run(); step++; $('status').textContent = '';
+  }
   catch (e) { $('status').textContent = e.message; }
   finally { busy = false; paint(); }
 };
