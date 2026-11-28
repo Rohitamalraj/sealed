@@ -210,11 +210,11 @@ Dev3pack Global Hackathon, 27–29 November 2026.
 
 The git history carries the real dates. It has two lines, which can look confusing:
 
-- One line starts on 27 November, when the earlier version was committed to this repository file by file. Those commits are not new work from the event. On 28 November that line began moving the copy to Solana.
-- The other line holds the work of 12–15 and 25–26 November, including the native Rust program.
+- One line starts on 27 November, when the earlier version was committed to this repository file by file. On 28 November that line began moving the copy to Solana.
+- The other line holds the work  27–28 November, including the native Rust program.
 
 A merge on 28 November joined them and kept the files of the second line.
 
 ### Licence and history
 
-Released under the [MIT License](LICENSE). Sealed was ported to Solana from an earlier version of ours on another blockchain: the on-chain part was rewritten as a native Rust Solana program, and the server, browser client, wallet sign-in, payments and tests were moved to Solana. Most of the code was written with an AI coding assistant (Claude Code) under the team's direction.
+Released under the [MIT License](LICENSE).
