@@ -168,7 +168,7 @@ Two notes if you host it yourself:
 
 | Part | Where | Role |
 |---|---|---|
-| Browser | [`public/`](public/), [`client/`](client/) | Encrypts and decrypts files, splits keys, creates holder keypairs, signs `ReleasePart`, connects Phantom/Solflare/Backpack |
+| Browser | [`public/`](public/), [`client/`](client/) | Encrypts and decrypts files, splits keys, creates holder keypairs, signs `ReleasePart`, lets you choose an installed Solana wallet |
 | Release service | [`server/`](server/) | Stores ciphertext (Vercel Blob or disk). Sends `CreateSeal`, `RequestOpen` and `RecordAlert` as the operator. Hands out key material only after the program answers `open` |
 | Sealed program | [`program/`](program/) | Time and K-of-N rules, part commitments, public log, Premium payments |
 | Shared codec | [`lib/sealedSolana.js`](lib/sealedSolana.js) | Borsh encoding of every instruction, account decoding and PDA derivation, used by both the server and the browser |
@@ -221,9 +221,16 @@ The seal account keeps the latest 16 log entries so pages can show them in one r
 
 ## Solana libraries used
 
-- **Rust:** `solana-program` (entrypoint, account info, PDAs, `invoke` / `invoke_signed` CPI to the system program, `Clock` and `Rent` sysvars, `set_return_data`, `msg!`), `borsh`.
-- **JavaScript:** `@solana/web3.js` (`Connection`, `Transaction`, `TransactionInstruction`, `PublicKey.findProgramAddressSync`, `Keypair`, `SystemProgram`, `sendAndConfirmTransaction`, `getSignaturesForAddress`, return data), `@noble/hashes` (SHA-256 for PDA seeds in the browser).
-- **Wallets:** injected Solana providers (`window.phantom.solana`, `window.solflare`, `window.backpack`) for `connect`, `signTransaction` and `signMessage`.
+| Where | What it uses |
+|---|---|
+| [`program/src/`](program/src/) (Rust) | `solana-program`: entrypoint, account info, PDAs, `invoke` / `invoke_signed` CPI, `Clock` and `Rent` sysvars, `set_return_data`, `msg!`; `borsh` |
+| [`lib/sealedSolana.js`](lib/sealedSolana.js) | `PublicKey`, `SystemProgram`, `TransactionInstruction`, PDA derivation, hand-written instruction and account codec |
+| [`server/sealChain.js`](server/sealChain.js) | `Connection`, `Keypair`, `Transaction`, operator signing and account reads |
+| [`client/sealed.js`](client/sealed.js) | Holder keypairs signing in the browser, direct reads from devnet |
+| [`client/wallet.js`](client/wallet.js) | Wallet Standard and injected wallets: `connect`, `signTransaction`, `signMessage` |
+| [`server/walletAuth.js`](server/walletAuth.js) | Checks a wallet's signed message against its Solana address |
+
+- **JavaScript:** `@solana/web3.js` (including `findProgramAddressSync`, `sendAndConfirmTransaction`, `getSignaturesForAddress` and return data) and `@noble/hashes` (SHA-256 for PDA seeds in the browser).
 - **Solana Pay:** the transaction-request spec, served from `/api/pay/premium`, so a phone wallet can buy Premium by scanning a QR code.
 - **SPL Token:** `TransferChecked` built by hand and invoked by CPI, plus associated-token-account derivation and idempotent creation, with no extra crate.
 
@@ -331,7 +338,12 @@ Dev3pack Global Hackathon, 27–29 November 2026.
 | **Before: 25–26 November** | The Solana version: native Rust program, deployed to devnet, with the server, browser client, wallet sign-in, payments and tests ported. Then the situation playbooks, the document editor with templates, the chat helper with AI writing, and leak tracing for any numbered document. |
 | **During: 27–29 November** | A reading order for reviewers, a fuller file map and clearer code comments. **28 November:** fixes from full UI testing (the explorer and check pages no longer call the server, cancelled files, traceable copies, phone menus and layout, a page-not-found screen, helper answers, consistent Solana wording) and keeping local key files out of deployments. **New feature:** a one-button 2-of-3 demo at `/demo`. Test configs tidied into `tests/playwright/`. The opening page now reads the file fingerprint directly from Solana. A wallet chooser, and a fix so own-wallet approval and wallet-only files accept real (case-sensitive) addresses. |
 
-The git history carries the real dates.
+The git history carries the real dates. It has two lines, which can look confusing:
+
+- One line starts on 27 November, when the earlier version was committed to this repository file by file. Those commits are not new work from the event. On 28 November that line began moving the copy to Solana.
+- The other line holds the work of 12–15 and 25–26 November, including the native Rust program.
+
+A merge on 28 November joined them and kept the files of the second line.
 
 ## Team
 

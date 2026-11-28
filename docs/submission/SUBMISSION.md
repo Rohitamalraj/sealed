@@ -9,6 +9,7 @@
 | **Team** | Solo builder |
 | **Hub** | Your build station, or online |
 | **Live link** | https://sealed-solana.vercel.app |
+| **2-of-3 demo** | https://sealed-solana.vercel.app/demo |
 | **Repo** | https://github.com/Rohitamalraj/sealed |
 | **Demo video** | _add the link (under 3 minutes)_ |
 | **Images** | The three PNG files in this folder |
@@ -29,13 +30,13 @@ A real early open being refused: https://explorer.solana.com/tx/kWszwQ3cVnHdC6at
 
 Limits: devnet only. Sealed was ported to Solana from an earlier version on another blockchain, before this event; the README says what was built when. Written with help from an AI coding assistant.
 
-## Demo video plan (2 minutes 45 seconds)
+## Demo video (1 minute 40 seconds)
 
 | Time | Show |
 |---|---|
-| 0:00–0:20 | The problem: one leaked document, nobody can say who opened it |
-| 0:20–0:50 | Write a document from a template, tap "Lock this document" |
-| 0:50–1:20 | Set one minute ahead and lock it |
-| 1:20–1:50 | Open too early: refused. Show that transaction on the Solana explorer |
-| 1:50–2:15 | Open on time: the file comes back |
-| 2:15–2:45 | Split key (2 of 3), the program code, and where to try it |
+| 0:00–0:09 | The problem: one person can open a confidential document too early |
+| 0:09–0:34 | Lock it for 2 of 3 directors; an early approval and an early open are refused |
+| 0:34–1:02 | After the time: one approval is not enough, two open the file |
+| 1:02–1:15 | The record on the Solana explorer |
+| 1:15–1:30 | Limits |
+| 1:30–1:39 | Where to try it |
