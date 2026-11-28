@@ -1,11 +1,12 @@
 flowchart LR
   O["Owner<br/>PLAINTEXT"] --> E["Browser encryption<br/>PLAINTEXT in, CIPHERTEXT out"]
   E -->|"CIPHERTEXT"| S[("Blob or server disk<br/>CIPHERTEXT only")]
-  E -->|"hash, settings, wrap key or file key"| R["Release service<br/>no plaintext file; holds escrowed key material"]
+  E -->|"hash, settings; file key in time-only mode"| R["Release service<br/>no plaintext file; wrapped parts, or the time-only file key"]
+  O -->|"split mode: share link with the wrap key"| V
   R -->|"CreateSeal: hash, time, holders, commitments"| N["Sealed Solana program<br/>no file content, no keys"]
   P["Trusted people"] -->|"ReleasePart"| N
   P -->|"wrapped part"| R
   N -->|"RequestOpen = open"| R
-  R -->|"key or released parts"| V["Receiver's browser"]
+  R -->|"file key, or wrapped parts"| V["Receiver's browser"]
   S -->|"CIPHERTEXT"| V
   V --> D["Hash check, key rebuild, AES-GCM decrypt<br/>PLAINTEXT only in the receiver's browser"]

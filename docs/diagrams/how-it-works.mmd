@@ -5,8 +5,9 @@ flowchart LR
   S -->|CreateSeal: file hash, people, time| N[Sealed program on Solana]
   P[Trusted person] -->|ReleasePart signed by them; refused before the time| N
   P -->|wrapped key piece| S
-  S -->|checks the release on Solana, then unwraps| R[(Upstash Redis)]
+  S -->|checks the release on Solana, stores the piece still wrapped| R[(Upstash Redis)]
+  O -->|share link carries the unwrapping key| V
   V[Viewer's browser] -->|open → RequestOpen, logged; refused before the time| S
   S -->|key pieces only after Solana says open| V
-  V -->|check hash against Solana, rebuild key, decrypt| V
+  V -->|unwrap pieces, rebuild key, check hash against Solana, decrypt| V
   S -->|alert fingerprint| N

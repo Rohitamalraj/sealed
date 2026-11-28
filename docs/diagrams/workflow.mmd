@@ -1,0 +1,11 @@
+flowchart TD
+  A["Step 1: Lock<br/>Your browser encrypts the file"] --> B["Step 2: Choose who can open it<br/>Time only, or K of N trusted people"]
+  B --> C["Step 3: Record on Solana<br/>CreateSeal stores the fingerprint and the rules"]
+  C --> H["Step 4: Trusted people approve, for K of N files<br/>Each signs ReleasePart; early approvals are refused"]
+  H --> D["Step 5: Someone asks to open<br/>The Solana program checks the time and approvals"]
+  D -->|"too early, or not enough approvals"| E["Refused<br/>The attempt is recorded and the file stays locked"]
+  E -.->|"ask again later"| D
+  D -->|"all rules met"| F["Step 6: Release<br/>The program answers open"]
+  F --> G["Step 7: Open<br/>The receiver's browser checks the fingerprint<br/>against Solana, then decrypts"]
+  classDef refused fill:#fff1e8,stroke:#ff6b1a,color:#111
+  class E refused

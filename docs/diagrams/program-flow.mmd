@@ -9,7 +9,7 @@ sequenceDiagram
 
   Owner->>Browser: choose file, people, K, time
   Browser->>Browser: encrypt, hash, split and wrap parts
-  Browser->>Svc: ciphertext or Blob URL, hash, settings, wrap key
+  Browser->>Svc: ciphertext or Blob URL, hash, settings (file key only in time-only mode)
   Svc->>Lock: CreateSeal(seal_id, file_hash, unlock_at_ms, mode, holders, commitments, K, N)
   Lock-->>Svc: seal stored, log "create"
 
@@ -23,11 +23,11 @@ sequenceDiagram
   Holder->>Lock: ReleasePart(seal_id, commitment) signed by the holder
   Lock-->>Holder: "released" (or early / not_holder / bad_commitment / already_released)
   Holder->>Svc: wrapped part
-  Svc->>Lock: get_seal (view): holder released? commitment matches?
-  Svc->>Svc: unwrap and store the part
+  Svc->>Lock: read the seal account: holder released? commitment matches?
+  Svc->>Svc: store the part, still wrapped
 
   Recv->>Svc: open (after the time)
   Svc->>Lock: RequestOpen(seal_id)
   Lock-->>Svc: "open" once time passed and K parts are released
-  Svc-->>Recv: released parts
-  Recv->>Recv: combine parts, SHA-256 check against chain hash, AES-GCM decrypt
+  Svc-->>Recv: wrapped parts
+  Recv->>Recv: unwrap with the link key, combine, check the hash on Solana, decrypt

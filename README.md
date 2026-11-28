@@ -82,6 +82,12 @@ The approval and unlock rules run in a program, and requests sent to it, includi
 
 ## Architecture
 
+### How it works
+
+<p align="center"><a href="docs/diagrams/workflow.svg"><img src="docs/diagrams/workflow.svg" alt="Workflow: encrypt in the browser, record the rules on Solana, refuse early or unapproved requests, then release and decrypt" width="520"></a></p>
+
+### The parts
+
 <p align="center"><a href="docs/diagrams/architecture.svg"><img src="docs/diagrams/architecture.svg" alt="Architecture: browser encrypts, release service stores ciphertext and calls the Sealed program on Solana devnet" width="100%"></a></p>
 
 | Part | Where | Role |

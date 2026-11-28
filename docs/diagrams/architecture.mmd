@@ -1,36 +1,20 @@
-flowchart LR
-  subgraph OWNER["Owner's browser (plaintext lives only here)"]
-    F["File selected"] --> ENC["AES-256-GCM encrypt<br/>1 MB chunks, SEALPAP1 container"]
-    ENC --> FP["SHA-256 of the encrypted container"]
-    ENC --> SS["Shamir split of the file key<br/>(split mode, K of N)"]
-    SS --> WR["Each part wrapped with a per-file wrap key<br/>AES-GCM, bound to the holder account"]
+flowchart TB
+  subgraph BROWSER["In the browser"]
+    direction LR
+    OWNER["Owner<br/>encrypts, splits the key"]
+    PEOPLE["Trusted people<br/>sign their approval"]
+    RECV["Receiver<br/>checks and decrypts"]
   end
-
-  subgraph OFF["Off-chain services"]
-    API["Node.js release service<br/>server/index.js"]
-    BLOB[("Vercel Blob<br/>ciphertext")]
-    KV[("Upstash Redis<br/>seal metadata, escrowed keys,<br/>released parts, alerts, chat")]
+  subgraph OFF["Off-chain, on Vercel"]
+    direction LR
+    API["Release service<br/>Node.js"]
+    STORE[("Blob and Redis<br/>ciphertext and records")]
   end
-
-  subgraph CHAIN["Solana devnet (public)"]
-    LOCK["Sealed program (Rust)<br/>seal, config and plan accounts (PDAs)"]
-    PLANS["Premium: Subscribe instruction<br/>SOL paid to the config account"]
+  subgraph CHAIN["On-chain, Solana devnet"]
+    PROG["Sealed program, native Rust<br/>time and K-of-N rules, public log, payments"]
   end
-
-  subgraph RECV["Receiver and trusted people"]
-    HP["Trusted person page /h/:id<br/>own wallet or app-created key"]
-    OP["Open page /s/:id<br/>rebuild key, verify, decrypt"]
-  end
-
-  ENC -->|"ciphertext upload"| BLOB
-  FP -->|"hash + settings"| API
-  WR -->|"wrap key, or file key in time-only mode"| API
-  API -->|"escrow (encrypted at rest)"| KV
-  API -->|"CreateSeal, RequestOpen, RecordAlert"| LOCK
-  HP -->|"ReleasePart (signed by the holder)"| LOCK
-  HP -->|"wrapped part"| API
-  OP -->|"open request"| API
-  API -->|"key material only after RequestOpen = open"| OP
-  BLOB -->|"ciphertext"| OP
-  OWNER -->|"subscribe (wallet)"| PLANS
-  API -->|"get_plan"| PLANS
+  BROWSER <-->|"ciphertext, open requests,<br/>wrapped parts or a time-only key"| API
+  API <--> STORE
+  API -->|"CreateSeal, RequestOpen, RecordAlert"| PROG
+  PEOPLE -->|"ReleasePart, signed"| PROG
+  RECV -.->|"reads the file fingerprint"| PROG
