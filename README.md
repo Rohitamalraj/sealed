@@ -12,20 +12,30 @@ Built for the **Best App Overall on Solana** track.
 
 ## Live demo and video
 
+<p align="center"><a href="https://youtu.be/EIxRjMTjQDg"><img src="https://img.youtube.com/vi/EIxRjMTjQDg/hqdefault.jpg" alt="Watch the Sealed demo video" width="420"></a><br><b><a href="https://youtu.be/EIxRjMTjQDg">▶ Watch the demo video (under 3 minutes)</a></b></p>
+
 | | |
 |---|---|
+| **Demo video** | **<https://youtu.be/EIxRjMTjQDg>** |
 | **Live app** | **<https://sealed-solana.vercel.app>** (Solana devnet) |
 | **2-of-3 demo** | **<https://sealed-solana.vercel.app/demo>** (about 90 seconds, no wallet) |
-| **Demo video (under 3 minutes)** | **<https://youtu.be/EIxRjMTjQDg>** |
-| **Program ID (devnet)** | [`GiERaEA1caXKPVfqJAh8XEHd4zQE12UhDvqiZfSQiwoZ`](#program-address-and-transactions) |
+| **Program ID (devnet)** | [`GiERaEA1caXKPVfqJAh8XEHd4zQE12UhDvqiZfSQiwoZ`](https://explorer.solana.com/address/GiERaEA1caXKPVfqJAh8XEHd4zQE12UhDvqiZfSQiwoZ?cluster=devnet) |
+
+### Verify it in one minute
+
+| Check | Link |
+|---|---|
+| The program is deployed and executable | [Program on Solana Explorer](https://explorer.solana.com/address/GiERaEA1caXKPVfqJAh8XEHd4zQE12UhDvqiZfSQiwoZ?cluster=devnet) |
+| One real file: refused early, then opened by 2 of 3 | [Seven transactions](#proof-one-real-2-of-3-file-start-to-finish) |
+| The same file, checked from the chain | [Verify page](https://sealed-solana.vercel.app/verify?id=_p8yK6z6pUlUifie) |
+| Every seal and every refusal | [Explorer page](https://sealed-solana.vercel.app/explorer) |
+| Transactions and instruction bytes | [Proof page](https://sealed-solana.vercel.app/proof) |
 
 ## Screenshots
 
-| Start from your situation | Write, then lock |
-|---|---|
-| <img src="docs/submission/1-start-from-your-situation.png" alt="Choosing a ready-made lock setup for a legal team" width="100%"> | <img src="docs/submission/2-write-a-document.png" alt="The document editor with an office order template" width="100%"> |
+<p align="center"><img src="docs/screenshots/home.png" alt="Sealed home page: Sealed until the right time" width="100%"></p>
 
-<img src="docs/submission/3-proof-on-solana.png" alt="The Proof page listing real transactions on Solana devnet" width="100%">
+<p align="center"><img src="docs/screenshots/lock-a-file.png" alt="Lock a file: choose the file, who it is for, and how it unlocks" width="100%"></p>
 
 <p align="center"><img src="docs/brand/story-3d.gif" alt="How Sealed works: write, seal, choose time or merge, refused early on Solana, opened on time" width="80%"></p>
 
@@ -107,12 +117,33 @@ The approval and unlock rules run in a program, and requests sent to it, includi
 | **Deployment record** | [`docs/SEALED-DEPLOYMENT.json`](docs/SEALED-DEPLOYMENT.json) |
 | **Instructions and accounts** | [`docs/PROGRAM.md`](docs/PROGRAM.md) |
 
-### Real transactions: see the program say no
+### Proof: one real 2-of-3 file, start to finish
 
-Both transactions are the same file on devnet, locked through the live site:
+Locked through the live site. Seal account: [`13sLzQDA…bqUJd`](https://explorer.solana.com/address/13sLzQDAivW1V6Xzf7cYZqDx54rD9MvdfPDcvQybqUJd?cluster=devnet) · [check it on the verify page](https://sealed-solana.vercel.app/verify?id=_p8yK6z6pUlUifie). Each transaction logs a `SEALED_EVENT:` line with the result.
 
-1. [**Opened too early: refused**](https://explorer.solana.com/tx/kWszwQ3cVnHdC6atuQCv3oB2yTkHwahGW5S5twxNnkM7DPEwMbCo9Vz54jNzzT4B9a4JjN4YX68mLhCybxBFCfp?cluster=devnet). The program logs the refusal and keeps it on the seal account.
-2. [**Opened after the unlock time: allowed**](https://explorer.solana.com/tx/3fRAHo5TB3QPPwe151Vnc2L4b9LRagtuZU6c8oLGctnGFoVZx5zCjpRCjheKoVWZAuTCD1AFqNSvGLzjfS5HaNYk?cluster=devnet).
+| # | What happened | Program result | Transaction |
+|---|---|---|---|
+| 1 | The file is locked | `CreateSeal`: `created` | [View](https://explorer.solana.com/tx/5ciLCbhyZj6DFjaihkwkvBrGo1pFfqNeu3Hwn4oc2GiHUFbLMUvcjBD9pZQs7piajy7ob9tgoKtM3PSnP7D7qjdQ?cluster=devnet) |
+| 2 | Someone opens it too early | `RequestOpen`: **`early`** | [View](https://explorer.solana.com/tx/2dxKJZuQdTVMuFzn6BeppHqYT6iaqMAn9rvGiTUhU9YbbNFqJDeoe2vdakkKkQDn1KUbSFwKZVPG2gAG1Y76bLnB?cluster=devnet) |
+| 3 | The early attempt is flagged | `RecordAlert`: `early_open` | [View](https://explorer.solana.com/tx/pzhUePAwpdbpU7yUGLzUxUrcm8wfNPSxHyKaXDMkqN47PH8cQGLsMZr81UrwGjTd6nKtBEXzTTXJtqHpjv4gHV7?cluster=devnet) |
+| 4 | First director approves | `ReleasePart`: `released` | [View](https://explorer.solana.com/tx/5zzdBMPA1eywpguwDAHVXyLBK5psW2GKRLDKZpjmybYUzfFPj6zK8sMg6axifEaZ88qJgr5vnpFXVMhkx5MoZZRq?cluster=devnet) |
+| 5 | One approval is not enough | `RequestOpen`: **`awaiting_parts`** | [View](https://explorer.solana.com/tx/4d2YotLfQ82BnYe4GF2GNTWaDbc4G81PAtpDYTjVrkH2zgSRDRpeU2JTM6hWBvgojy9XWgjrt9CX6b9HTjn2Qe7x?cluster=devnet) |
+| 6 | Second director approves | `ReleasePart`: `released` | [View](https://explorer.solana.com/tx/3h5huSdSKuqmrmNTwDQRWko4ZwBvrdLE7h2eDRxiFwkwDt7XrUutXEMeSYeyr4h6eXpP2jQ9DaUZqgdqRJ53FhiA?cluster=devnet) |
+| 7 | It opens | `RequestOpen`: **`open`** | [View](https://explorer.solana.com/tx/2QiJ9jQhemLeENowe4Vda6sHLabL3RrUrV1FFjVbUrhMUzvmE2djUqWdakaRr3M11B1zBLZab23J4CLYFiJnoTBv?cluster=devnet) |
+
+### Proof: a time lock
+
+| What happened | Transaction |
+|---|---|
+| Opened too early: refused | [View](https://explorer.solana.com/tx/kWszwQ3cVnHdC6atuQCv3oB2yTkHwahGW5S5twxNnkM7DPEwMbCo9Vz54jNzzT4B9a4JjN4YX68mLhCybxBFCfp?cluster=devnet) |
+| Opened after the unlock time: allowed | [View](https://explorer.solana.com/tx/3fRAHo5TB3QPPwe151Vnc2L4b9LRagtuZU6c8oLGctnGFoVZx5zCjpRCjheKoVWZAuTCD1AFqNSvGLzjfS5HaNYk?cluster=devnet) |
+
+### Proof: deployment
+
+| Step | Transaction |
+|---|---|
+| Program deployed (25 November) | [View](https://explorer.solana.com/tx/2FtwiqiBQ1oykGA4boQxnFnDB8EnChoHAtfFHKodh2yqn8pdLDveqT6F49xKi2wNjFnLuYJL3PB9kBWS7P2mJug?cluster=devnet) |
+| Program initialized | [View](https://explorer.solana.com/tx/2Zypdf8LRo8ZS68bh8tvnmiyyVpY2zbexnQCfBhAnyC1Eu2TPubJ843qSZH4P5xZFRq2Vy7rSHwvceMZxdzEoBeV?cluster=devnet) |
 
 ### Check it without trusting us
 
