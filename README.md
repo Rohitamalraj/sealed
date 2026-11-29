@@ -17,8 +17,8 @@ Built for the **Best App Overall on Solana** track.
 | | |
 |---|---|
 | **Demo video** | **<https://youtu.be/EIxRjMTjQDg>** |
-| **Live app** | **<https://sealed-solana.vercel.app>** (Solana devnet) |
-| **2-of-3 demo** | **<https://sealed-solana.vercel.app/demo>** (about 90 seconds, no wallet) |
+| **Live app** | **<https://sealed-solana-ten.vercel.app>** (Solana devnet) |
+| **2-of-3 demo** | **<https://sealed-solana-ten.vercel.app/demo>** (about 90 seconds, no wallet) |
 | **Program ID (devnet)** | [`GiERaEA1caXKPVfqJAh8XEHd4zQE12UhDvqiZfSQiwoZ`](https://explorer.solana.com/address/GiERaEA1caXKPVfqJAh8XEHd4zQE12UhDvqiZfSQiwoZ?cluster=devnet) |
 
 ### Verify it in one minute
@@ -27,9 +27,9 @@ Built for the **Best App Overall on Solana** track.
 |---|---|
 | The program is deployed and executable | [Program on Solana Explorer](https://explorer.solana.com/address/GiERaEA1caXKPVfqJAh8XEHd4zQE12UhDvqiZfSQiwoZ?cluster=devnet) |
 | One real file: refused early, then opened by 2 of 3 | [Seven transactions](#proof-one-real-2-of-3-file-start-to-finish) |
-| The same file, checked from the chain | [Verify page](https://sealed-solana.vercel.app/verify?id=_p8yK6z6pUlUifie) |
-| Every seal and every refusal | [Explorer page](https://sealed-solana.vercel.app/explorer) |
-| Transactions and instruction bytes | [Proof page](https://sealed-solana.vercel.app/proof) |
+| The same file, checked from the chain | [Verify page](https://sealed-solana-ten.vercel.app/verify?id=_p8yK6z6pUlUifie) |
+| Every seal and every refusal | [Explorer page](https://sealed-solana-ten.vercel.app/explorer) |
+| Transactions and instruction bytes | [Proof page](https://sealed-solana-ten.vercel.app/proof) |
 
 ## Screenshots
 
@@ -119,7 +119,7 @@ The approval and unlock rules run in a program, and requests sent to it, includi
 
 ### Proof: one real 2-of-3 file, start to finish
 
-Locked through the live site. Seal account: [`13sLzQDA…bqUJd`](https://explorer.solana.com/address/13sLzQDAivW1V6Xzf7cYZqDx54rD9MvdfPDcvQybqUJd?cluster=devnet) · [check it on the verify page](https://sealed-solana.vercel.app/verify?id=_p8yK6z6pUlUifie). Each transaction logs a `SEALED_EVENT:` line with the result.
+Locked through the live site. Seal account: [`13sLzQDA…bqUJd`](https://explorer.solana.com/address/13sLzQDAivW1V6Xzf7cYZqDx54rD9MvdfPDcvQybqUJd?cluster=devnet) · [check it on the verify page](https://sealed-solana-ten.vercel.app/verify?id=_p8yK6z6pUlUifie). Each transaction logs a `SEALED_EVENT:` line with the result.
 
 | # | What happened | Program result | Transaction |
 |---|---|---|---|
@@ -147,7 +147,7 @@ Locked through the live site. Seal account: [`13sLzQDA…bqUJd`](https://explore
 
 ### Check it without trusting us
 
-[`/explorer`](https://sealed-solana.vercel.app/explorer) and [`/verify`](https://sealed-solana.vercel.app/verify) read Solana directly and never call our API. The opening page also checks each file's fingerprint against Solana before decrypting.
+[`/explorer`](https://sealed-solana-ten.vercel.app/explorer) and [`/verify`](https://sealed-solana-ten.vercel.app/verify) read Solana directly and never call our API. The opening page also checks each file's fingerprint against Solana before decrypting.
 
 ## Trust model and honest limits
 
